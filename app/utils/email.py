@@ -65,10 +65,9 @@ async def send_otp_email(to_email: str, otp: str) -> bool:
             msg['To'] = to_email
             msg.set_content(html_body, subtype='html')
 
-            # ---------------------------------------------------------
-            # FIX: Use SMTP_SSL for Port 465 (No starttls needed)
-            # ---------------------------------------------------------
-            with smtplib.SMTP_SSL(settings.smtp_host, settings.smtp_port) as server:
+            # FIX: Use standard SMTP (not SMTP_SSL) for Port 587
+            with smtplib.SMTP(settings.smtp_host, settings.smtp_port) as server:
+                server.starttls()  # <--- Upgrade connection securely
                 server.login(settings.smtp_user, settings.smtp_password)
                 server.send_message(msg)
                 
