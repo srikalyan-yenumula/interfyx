@@ -1,5 +1,6 @@
 """Email utility for sending OTP codes."""
 import asyncio
+import socket
 from typing import Optional
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
@@ -12,6 +13,15 @@ from app.config import get_settings
 settings = get_settings()
 logger = logging.getLogger(__name__)
 
+# ------------------------------------------------------------------
+# 🔧 NETWORK FIX: Monkey-patch socket to force IPv4
+# This prevents [Errno 101] Network is unreachable on Render
+# ------------------------------------------------------------------
+allowed_gai_family = socket.AF_INET
+
+def _getaddrinfo_ipv4(host, port, family=0, type=0, proto=0, flags=0):
+    # Force the socket to only look for IPv4 addresses (AF_INET)
+    return socket.getaddrinfo(host, port, allowed_gai_family, type, proto, flags)
 
 async def send_otp_email(to_email: str, otp: str) -> bool:
     """
@@ -56,7 +66,7 @@ async def send_otp_email(to_email: str, otp: str) -> bool:
     # Send email in production (or if SMTP settings configured)
     if settings.smtp_host and settings.smtp_password:
         # Add this for debugging
-        print(f"DEBUG: Host='{settings.smtp_host}', Port={settings.smtp_port}, SSL={settings.smtp_port}", flush=True)
+        print(f"DEBUG: Host='{settings.smtp_host}', Port={settings.smtp_port} (IPv4 Forced)", flush=True)
         
         try:
             msg = EmailMessage()
@@ -65,16 +75,29 @@ async def send_otp_email(to_email: str, otp: str) -> bool:
             msg['To'] = to_email
             msg.set_content(html_body, subtype='html')
 
-            # FIX: Use standard SMTP (not SMTP_SSL) for Port 587
-            with smtplib.SMTP(settings.smtp_host, settings.smtp_port) as server:
-                server.starttls()  # <--- Upgrade connection securely
-                server.login(settings.smtp_user, settings.smtp_password)
-                server.send_message(msg)
+            logger.info(f"🚀 Connecting to {settings.smtp_host}:{settings.smtp_port} (IPv4 Forced)...")
+
+            # We need to temporarily force IPv4 for this connection
+            original_getaddrinfo = socket.getaddrinfo
+            socket.getaddrinfo = _getaddrinfo_ipv4
+
+            try:
+                # FIX: Use standard SMTP (not SMTP_SSL) for Port 587
+                with smtplib.SMTP(settings.smtp_host, settings.smtp_port) as server:
+                    server.starttls()  # <--- Upgrade connection securely
+                    server.login(settings.smtp_user, settings.smtp_password)
+                    server.send_message(msg)
+            finally:
+                # RESTORE the original socket behavior so we don't break the rest of the app
+                socket.getaddrinfo = original_getaddrinfo
                 
             logger.info(f"✅ Email sent successfully to {to_email}")
             return True
         except Exception as e:
             logger.error(f"❌ Email sending failed: {e}")
+            # RESTORE socket if it crashed inside the try block
+            if socket.getaddrinfo == _getaddrinfo_ipv4:
+                 socket.getaddrinfo = original_getaddrinfo
             return False
             
     return True
