@@ -38,7 +38,7 @@ class Settings(BaseSettings):
     
     # Email/SMTP (Optional)
     smtp_host: Optional[str] = "smtp.gmail.com"
-    smtp_port: int = 587  # CHANGE THIS: Default to 587
+    smtp_port: int = 465  # Default to 465 (SSL)
     smtp_user: Optional[str] = None
     smtp_password: Optional[str] = None
 

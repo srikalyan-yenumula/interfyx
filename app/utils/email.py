@@ -12,7 +12,7 @@ settings = get_settings()
 logger = logging.getLogger(__name__)
 
 # ------------------------------------------------------------------
-# 🔧 NETWORK FIX: Correctly Force IPv4
+# 🔧 NETWORK FIX: Correctly Force IPv4 (Recursive-Safe)
 # ------------------------------------------------------------------
 
 # 1. Capture the ORIGINAL system function first
@@ -81,9 +81,9 @@ async def send_otp_email(to_email: str, otp: str) -> bool:
             socket.getaddrinfo = _getaddrinfo_ipv4
 
             try:
-                # Connect using standard SMTP for Port 587
-                with smtplib.SMTP(settings.smtp_host, settings.smtp_port) as server:
-                    server.starttls()  # Secure the connection
+                # FIX: Use SMTP_SSL for Port 465
+                # We use SMTP_SSL directly because we set Port 465
+                with smtplib.SMTP_SSL(settings.smtp_host, settings.smtp_port) as server:
                     server.login(settings.smtp_user, settings.smtp_password)
                     server.send_message(msg)
             finally:
