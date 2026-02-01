@@ -3,10 +3,14 @@ import asyncio
 from typing import Optional
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
+import smtplib
+from email.message import EmailMessage
+import logging
 
 from app.config import get_settings
 
 settings = get_settings()
+logger = logging.getLogger(__name__)
 
 
 async def send_otp_email(to_email: str, otp: str) -> bool:
@@ -46,34 +50,26 @@ async def send_otp_email(to_email: str, otp: str) -> bool:
     """
     
     # Development/MVP: Only log if SMTP is NOT configured
-    import sys
-    import logging
-    logger = logging.getLogger(__name__)
-
     if not (settings.smtp_host and settings.smtp_password):
         logger.info(f"📧 OTP EMAIL (Simulated): To={to_email} OTP={otp}")
-        # Keep stderr print for manual development visibility if needed, but for "production check" clean is better.
-        # I'll just keep the logger.info which goes to console usually.
     
     # Send email in production (or if SMTP settings configured)
     if settings.smtp_host and settings.smtp_password:
         try:
-            import aiosmtplib
-            message = MIMEMultipart("alternative")
-            message["Subject"] = subject
-            message["From"] = settings.email_from
-            message["To"] = to_email
-            message.attach(MIMEText(html_body, "html"))
-            
-            await aiosmtplib.send(
-                message,
-                hostname=settings.smtp_host,
-                port=settings.smtp_port,
-                username=settings.smtp_user,
-                password=settings.smtp_password,
-                start_tls=True,
-            )
-            logger.info(f"✅ Email sent to {to_email}")
+            msg = EmailMessage()
+            msg['Subject'] = subject
+            msg['From'] = settings.email_from
+            msg['To'] = to_email
+            msg.set_content(html_body, subtype='html')
+
+            # ---------------------------------------------------------
+            # FIX: Use SMTP_SSL for Port 465 (No starttls needed)
+            # ---------------------------------------------------------
+            with smtplib.SMTP_SSL(settings.smtp_host, settings.smtp_port) as server:
+                server.login(settings.smtp_user, settings.smtp_password)
+                server.send_message(msg)
+                
+            logger.info(f"✅ Email sent successfully to {to_email}")
             return True
         except Exception as e:
             logger.error(f"❌ Email sending failed: {e}")

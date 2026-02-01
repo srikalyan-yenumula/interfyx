@@ -37,8 +37,8 @@ class Settings(BaseSettings):
     max_otp_requests: int = 20
     
     # Email/SMTP (Optional)
-    smtp_host: Optional[str] = None
-    smtp_port: int = 587
+    smtp_host: Optional[str] = "smtp.gmail.com"
+    smtp_port: int = 465  # CHANGE THIS: Default to 465
     smtp_user: Optional[str] = None
     smtp_password: Optional[str] = None
 
