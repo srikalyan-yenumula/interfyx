@@ -1,23 +1,71 @@
 """Email utility for sending OTP codes."""
 import asyncio
 import socket
-from typing import Optional
-from email.message import EmailMessage
-import smtplib
 import logging
+from email.message import EmailMessage
+from typing import Optional
 
+import aiosmtplib
 from app.config import get_settings
 
 settings = get_settings()
 logger = logging.getLogger(__name__)
 
+async def resolve_ipv4(hostname: str, port: int) -> Optional[str]:
+    """Manually resolve hostname to IPv4 address to bypass IPv6 routing issues."""
+    try:
+        # socket.AF_INET forces IPv4
+        addr_info = await asyncio.get_event_loop().getaddrinfo(
+            hostname, port, family=socket.AF_INET
+        )
+        if addr_info:
+            # Return the first IPv4 address found (e.g., '142.250.1.108')
+            return addr_info[0][4][0]
+    except Exception as e:
+        logger.warning(f"⚠️ IPv4 Resolution failed for {hostname}: {e}")
+    return None
+
+async def send_email_async(
+    message: EmailMessage, 
+    host: str, 
+    port: int, 
+    username: str, 
+    password: str
+) -> bool:
+    """Helper to send email using aiosmtplib."""
+    try:
+        # Determine strict SSL vs STARTTLS
+        if port == 465:
+            await aiosmtplib.send(
+                message,
+                hostname=host,
+                port=port,
+                username=username,
+                password=password,
+                use_tls=True,       # SSL wrapper from start
+                timeout=15          # 15s timeout
+            )
+        else:
+            await aiosmtplib.send(
+                message,
+                hostname=host,
+                port=port,
+                username=username,
+                password=password,
+                use_tls=False,      # Don't wrap immediately
+                start_tls=True,     # Upgrade via STARTTLS
+                timeout=15,         # 15s timeout
+                validate_certs=False # Relax cert validation for fallback
+            )
+        return True
+    except Exception as e:
+        # Re-raise to allow fallback logic to handle it
+        raise e
 
 async def send_otp_email(to_email: str, otp: str) -> bool:
     """
     Send OTP code via email.
-    
-    For MVP/development, this logs the OTP instead of actually sending.
-    In production, configure SMTP settings properly.
+    Uses aiosmtplib for non-blocking I/O and implements smart fallback to IPv4.
     """
     subject = "Campus Interview Platform - Your Login Code"
     
@@ -48,52 +96,48 @@ async def send_otp_email(to_email: str, otp: str) -> bool:
     </html>
     """
     
-    # Development/MVP: Only log if SMTP is NOT configured
+    # 1. Dev/MVP Check
     if not (settings.smtp_host and settings.smtp_password):
         logger.info(f"📧 OTP EMAIL (Simulated): To={to_email} OTP={otp}")
+        return True
     
-    # Send email in production (or if SMTP settings configured)
-    if settings.smtp_host and settings.smtp_password:
+    # 2. Prepare Message
+    msg = EmailMessage()
+    msg['Subject'] = subject
+    msg['From'] = settings.email_from
+    msg['To'] = to_email
+    msg.set_content(html_body, subtype='html')
+
+    # 3. Attempt Sending with Catch/Retry Logic
+    try:
+        # ATTEMPT 1: Standard Connection (System Routing)
+        logger.info(f"🚀 Connecting to {settings.smtp_host}:{settings.smtp_port} (Attempt 1)...")
+        await send_email_async(msg, settings.smtp_host, settings.smtp_port, settings.smtp_user, settings.smtp_password)
+        logger.info(f"✅ Email sent successfully to {to_email}")
+        return True
+
+    except Exception as e1:
+        logger.warning(f"⚠️ Attempt 1 failed ({type(e1).__name__}): {e1}")
+        
+        # ATTEMPT 2: Force IPv4 Fallback
         try:
-            msg = EmailMessage()
-            msg['Subject'] = subject
-            msg['From'] = settings.email_from
-            msg['To'] = to_email
-            msg.set_content(html_body, subtype='html')
-
-            logger.info(f"🚀 Connecting to {settings.smtp_host}:{settings.smtp_port}...")
-
-            # Dynamic connection based on port with reliable timeout
-            timeout = 10  # 10 seconds timeout
+            logger.info("🔄 Initiating IPv4 Fallback...")
+            ipv4_host = await resolve_ipv4(settings.smtp_host, settings.smtp_port)
             
-            if settings.smtp_port == 465:
-                # SSL Connection (Legacy)
-                with smtplib.SMTP_SSL(settings.smtp_host, settings.smtp_port, timeout=timeout) as server:
-                    server.login(settings.smtp_user, settings.smtp_password)
-                    server.send_message(msg)
-            else:
-                # TLS Connection (Standard - Port 587/25)
-                # auto-negotiates IPv4/IPv6 based on OS resolution
-                with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=timeout) as server:
-                    # Upgrade connection to secure TLS
-                    if settings.smtp_port == 587:
-                        server.starttls() 
-                    
-                    server.login(settings.smtp_user, settings.smtp_password)
-                    server.send_message(msg)
+            if not ipv4_host:
+                logger.error("❌ Could not resolve IPv4 address for fallback.")
+                return False
                 
-            logger.info(f"✅ Email sent successfully to {to_email}")
+            logger.info(f"🚀 Connecting to {ipv4_host}:{settings.smtp_port} (Attempt 2 - IPv4 explicitly)...")
+            
+            # NOTE: We pass the IP as hostname, but we must verify the original hostname 
+            # if we were strictly validating certs. Here we relax it for compatibility.
+            await send_email_async(msg, ipv4_host, settings.smtp_port, settings.smtp_user, settings.smtp_password)
+            logger.info(f"✅ Email sent successfully using IPv4 Fallback ({ipv4_host})")
             return True
             
-        except socket.timeout:
-            logger.error("❌ Email sending TIMED OUT. Check SMTP host/port.")
+        except Exception as e2:
+            logger.error(f"❌ IPv4 Fallback also failed: {e2}")
             return False
-        except smtplib.SMTPAuthenticationError:
-             logger.error("❌ Email authentication FAILED. Check username/password.")
-             return False
-        except Exception as e:
-            logger.error(f"❌ Email sending failed: {e}")
-            return False
-            
-    return True
+
 
