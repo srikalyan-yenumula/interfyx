@@ -65,9 +65,6 @@ async def send_otp_email(to_email: str, otp: str) -> bool:
     
     # Send email in production (or if SMTP settings configured)
     if settings.smtp_host and settings.smtp_password:
-        # Add this for debugging
-        print(f"DEBUG: Host='{settings.smtp_host}', Port={settings.smtp_port} (IPv4 Forced)", flush=True)
-        
         try:
             msg = EmailMessage()
             msg['Subject'] = subject
@@ -75,17 +72,24 @@ async def send_otp_email(to_email: str, otp: str) -> bool:
             msg['To'] = to_email
             msg.set_content(html_body, subtype='html')
 
-            logger.info(f"🚀 Connecting to {settings.smtp_host}:{settings.smtp_port} (IPv4 Forced)...")
+            logger.info(f"🚀 Connecting to {settings.smtp_host}:{settings.smtp_port}...")
 
             # 3. Apply the patch temporarily
             socket.getaddrinfo = _getaddrinfo_ipv4
 
             try:
-                # FIX: Use SMTP_SSL for Port 465
-                # We use SMTP_SSL directly because we set Port 465
-                with smtplib.SMTP_SSL(settings.smtp_host, settings.smtp_port) as server:
-                    server.login(settings.smtp_user, settings.smtp_password)
-                    server.send_message(msg)
+                # Dynamic connection based on port
+                if settings.smtp_port == 465:
+                    # SSL Connection
+                    with smtplib.SMTP_SSL(settings.smtp_host, settings.smtp_port) as server:
+                        server.login(settings.smtp_user, settings.smtp_password)
+                        server.send_message(msg)
+                else:
+                    # TLS Connection (Port 587 and others)
+                    with smtplib.SMTP(settings.smtp_host, settings.smtp_port) as server:
+                        server.starttls()  # Secure the connection
+                        server.login(settings.smtp_user, settings.smtp_password)
+                        server.send_message(msg)
             finally:
                 # 4. ALWAYS Restore the original function immediately
                 socket.getaddrinfo = original_getaddrinfo
