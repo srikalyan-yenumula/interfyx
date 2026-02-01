@@ -1,0 +1,502 @@
+{% extends "base.html" %}
+
+{% block title %}Share Experience - Interfyx{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+
+    <!-- Header Section -->
+    <div class="text-center mb-8">
+        <h1 id="form-title" class="text-2xl font-bold text-gray-900 dark:text-gray-100">Share Experience</h1>
+        <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
+            Help your juniors by sharing detailed insights from your interview process.
+        </p>
+    </div>
+
+    <!-- Responsibility Notice -->
+    <div
+        class="mb-6 bg-yellow-50 dark:bg-yellow-900/20 border-l-4 border-yellow-400 dark:border-yellow-500 p-4 rounded-r-md">
+        <div class="flex">
+            <div class="flex-shrink-0">
+                <svg class="h-5 w-5 text-yellow-400" viewBox="0 0 20 20" fill="currentColor">
+                    <path fill-rule="evenodd"
+                        d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z"
+                        clip-rule="evenodd" />
+                </svg>
+            </div>
+            <div class="ml-3">
+                <h4 class="text-sm font-medium text-yellow-800 dark:text-yellow-200">Posting Responsibility</h4>
+                <p class="mt-1 text-sm text-yellow-700 dark:text-yellow-300">
+                    You are responsible for the content you share. Content may be reviewed and removed if reported or
+                    found to violate platform policies.
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Form -->
+    <form id="create-experience-form"
+        class="shadow-lg rounded-lg overflow-hidden bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700">
+        <div class="px-6 py-6 space-y-6">
+
+            <!-- Basic Info -->
+            <div class="grid grid-cols-6 gap-6">
+                <div class="col-span-6 sm:col-span-3">
+                    <label for="company_name" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Company
+                        Name</label>
+                    <input type="text" name="company_name" id="company_name" required minlength="2" maxlength="200"
+                        class="mt-1 focus:ring-primary-500 focus:border-primary-500 block w-full shadow-sm sm:text-sm border-gray-300 dark:border-zinc-600 dark:bg-zinc-800 dark:text-gray-100 rounded-md"
+                        placeholder="E.g. Google">
+                </div>
+
+                <div class="col-span-6 sm:col-span-3">
+                    <label for="job_role" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Job
+                        Role</label>
+                    <input type="text" name="job_role" id="job_role" required minlength="2" maxlength="200"
+                        class="mt-1 focus:ring-primary-500 focus:border-primary-500 block w-full shadow-sm sm:text-sm border-gray-300 dark:border-zinc-600 dark:bg-zinc-800 dark:text-gray-100 rounded-md"
+                        placeholder="E.g. Software Engineer">
+                </div>
+
+                <div class="col-span-6 sm:col-span-2">
+                    <label for="interview_year"
+                        class="block text-sm font-medium text-gray-700 dark:text-gray-300">Year</label>
+                    <input type="number" name="interview_year" id="interview_year" required min="2010" max="2030"
+                        class="mt-1 focus:ring-primary-500 focus:border-primary-500 block w-full shadow-sm sm:text-sm border-gray-300 dark:border-zinc-600 dark:bg-zinc-800 dark:text-gray-100 rounded-md"
+                        placeholder="E.g. 2024">
+                </div>
+
+                <div class="col-span-6 sm:col-span-2">
+                    <label for="placement_type"
+                        class="block text-sm font-medium text-gray-700 dark:text-gray-300">Type</label>
+                    <select id="placement_type" name="placement_type" required
+                        class="mt-1 block w-full py-2 px-3 border border-gray-300 dark:border-zinc-600 bg-white dark:bg-zinc-800 dark:text-gray-100 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                        <option value="on_campus">On-Campus</option>
+                        <option value="off_campus">Off-Campus</option>
+                    </select>
+                </div>
+
+                <div class="col-span-6 sm:col-span-2">
+                    <label for="difficulty"
+                        class="block text-sm font-medium text-gray-700 dark:text-gray-300">Difficulty</label>
+                    <select id="difficulty" name="difficulty" required
+                        class="mt-1 block w-full py-2 px-3 border border-gray-300 dark:border-zinc-600 bg-white dark:bg-zinc-800 dark:text-gray-100 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                        <option value="easy">Easy</option>
+                        <option value="medium">Medium</option>
+                        <option value="hard">Hard</option>
+                    </select>
+                </div>
+
+                <div class="col-span-6 sm:col-span-3">
+                    <label for="result" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Final
+                        Result</label>
+                    <select id="result" name="result" required
+                        class="mt-1 block w-full py-2 px-3 border border-gray-300 dark:border-zinc-600 bg-white dark:bg-zinc-800 dark:text-gray-100 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                        <option value="selected">Selected</option>
+                        <option value="rejected">Rejected</option>
+                        <option value="waiting">Waiting</option>
+                    </select>
+                </div>
+
+                <div class="col-span-6 sm:col-span-3 flex items-center h-full pt-4">
+                    <div class="flex items-start">
+                        <div class="flex items-center h-5">
+                            <input id="is_anonymous" name="is_anonymous" type="checkbox"
+                                class="focus:ring-primary-500 h-4 w-4 text-primary-600 border-gray-300 rounded">
+                        </div>
+                        <div class="ml-3 text-sm">
+                            <label for="is_anonymous" class="font-medium text-gray-700 dark:text-gray-300">Post
+                                Anonymously</label>
+                            <p class="text-gray-500">Hide your name from other students</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Overall Experience -->
+            <div class="pt-6">
+                <label for="overall_experience"
+                    class="block text-sm font-medium text-gray-700 dark:text-gray-300">Overall
+                    Experience</label>
+                <div class="mt-1">
+                    <textarea id="overall_experience" name="overall_experience" rows="4" maxlength="5000"
+                        class="shadow-sm focus:ring-primary-500 focus:border-primary-500 mt-1 block w-full sm:text-sm border border-gray-300 dark:border-zinc-600 dark:bg-zinc-800 dark:text-gray-100 rounded-md"
+                        placeholder="Share your overall experience..."></textarea>
+                </div>
+            </div>
+
+            <!-- Rounds Section -->
+            <div class="pt-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100">Interview Rounds</h3>
+                    <button type="button" id="add-round-btn"
+                        class="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md text-primary-700 bg-primary-100 hover:bg-primary-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                        <svg class="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                        </svg>
+                        Add Round
+                    </button>
+                </div>
+
+                <div id="rounds-container" class="space-y-6">
+                    <!-- Rounds will be added here dynamically -->
+                </div>
+            </div>
+
+            <div class="pt-6">
+                <label for="preparation_tips"
+                    class="block text-sm font-medium text-gray-700 dark:text-gray-300">Preparation
+                    Tips</label>
+                <div class="mt-1">
+                    <textarea id="preparation_tips" name="preparation_tips" rows="4" maxlength="5000"
+                        class="shadow-sm focus:ring-primary-500 focus:border-primary-500 mt-1 block w-full sm:text-sm border border-gray-300 dark:border-zinc-600 dark:bg-zinc-800 dark:text-gray-100 rounded-md"
+                        placeholder="What resources did you use? Any specific topics to focus on?"></textarea>
+                </div>
+                <p class="mt-2 text-sm text-gray-500">Markdown supported.</p>
+            </div>
+
+            <!-- Common Mistakes -->
+            <div class="pt-6">
+                <label for="common_mistakes" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Common
+                    Mistakes</label>
+                <div class="mt-1">
+                    <textarea id="common_mistakes" name="common_mistakes" rows="4" maxlength="5000"
+                        class="shadow-sm focus:ring-primary-500 focus:border-primary-500 mt-1 block w-full sm:text-sm border border-gray-300 dark:border-zinc-600 dark:bg-zinc-800 dark:text-gray-100 rounded-md"
+                        placeholder="Mistakes you or others commonly made during this interview (optional)."></textarea>
+                </div>
+                <p class="mt-2 text-sm text-gray-500">Markdown supported.</p>
+            </div>
+
+        </div>
+
+        <div class="px-6 py-4 bg-white dark:bg-zinc-900 flex justify-end items-center gap-6">
+            <div class="flex items-center">
+                <input id="allow_comments" name="allow_comments" type="checkbox" checked
+                    class="focus:ring-primary-500 h-4 w-4 text-primary-600 border-gray-300 rounded">
+                <label for="allow_comments"
+                    class="ml-2 block text-sm font-medium text-gray-700 dark:text-gray-300">Allow Comments</label>
+            </div>
+            <button type="submit" id="submit-btn"
+                class="inline-flex justify-center py-2.5 px-6 border border-transparent shadow-sm text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors">
+                Submit Experience
+            </button>
+        </div>
+    </form>
+</div>
+
+<!-- Round Template (Hidden) -->
+<template id="round-template">
+    <div class="round-item bg-transparent p-4 rounded-lg border border-gray-200 dark:border-zinc-700 relative">
+        <button type="button"
+            class="remove-round-btn absolute top-3 right-3 p-1 rounded text-gray-400 hover:text-red-500 hover:bg-gray-100 dark:hover:bg-zinc-700 dark:text-gray-500 dark:hover:text-red-400 transition-colors">
+            <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+        </button>
+        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 pr-8">
+            <div class="sm:col-span-2">
+                <label class="round-label block text-sm font-medium text-gray-700 dark:text-gray-300">Round 1</label>
+                <input type="hidden" class="round-number" value="1">
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Difficulty</label>
+                <select
+                    class="round-difficulty mt-1 block w-full py-2 px-3 border border-gray-300 dark:border-zinc-600 bg-white dark:bg-zinc-700 dark:text-gray-100 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                    <option value="">Select Difficulty</option>
+                    <option value="easy">Easy</option>
+                    <option value="medium">Medium</option>
+                    <option value="hard">Hard</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-sm font-medium text-gray-700 dark:text-gray-300">Round Type</label>
+                <select
+                    class="round-type mt-1 block w-full py-2 px-3 border border-gray-300 dark:border-zinc-600 bg-white dark:bg-zinc-700 dark:text-gray-100 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                    <option value="aptitude">Aptitude</option>
+                    <option value="technical">Technical</option>
+                    <option value="coding">Coding</option>
+                    <option value="hr">HR</option>
+                    <option value="group_discussion">Group Discussion</option>
+                    <option value="other">Other</option>
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-medium text-gray-700 dark:text-gray-300">Duration (mins)</label>
+                <input type="number" min="5" max="480" placeholder="Mins (Optional)"
+                    class="round-duration mt-1 block w-full shadow-sm sm:text-sm border-gray-300 dark:border-zinc-600 dark:bg-zinc-700 dark:text-gray-100 rounded-md focus:ring-primary-500 focus:border-primary-500">
+            </div>
+
+            <div>
+                <label class="block text-xs font-medium text-gray-700 dark:text-gray-300">Questions</label>
+                <input type="number" min="1" max="50" placeholder="No. of Qs (Optional)"
+                    class="round-questions mt-1 block w-full shadow-sm sm:text-sm border-gray-300 dark:border-zinc-600 dark:bg-zinc-700 dark:text-gray-100 rounded-md focus:ring-primary-500 focus:border-primary-500">
+            </div>
+
+            <div class="sm:col-span-2">
+                <label class="block text-xs font-medium text-gray-700 dark:text-gray-300">Questions Related to what
+                    topics <span class="text-gray-500 font-normal">(use numbering like 1. Question1 2. Question2
+                        ...)</span></label>
+                <textarea rows="2" maxlength="1000"
+                    class="round-focus-area shadow-sm focus:ring-primary-500 focus:border-primary-500 mt-1 block w-full sm:text-sm border border-gray-300 dark:border-zinc-600 dark:bg-zinc-700 dark:text-gray-100 rounded-md"
+                    placeholder="E.g. 1. String manipulation related problem. 2. Another string-based related problem..."></textarea>
+            </div>
+
+            <div class="sm:col-span-2">
+                <textarea rows="3" minlength="10" maxlength="5000" required
+                    class="round-description shadow-sm focus:ring-primary-500 focus:border-primary-500 mt-1 block w-full sm:text-sm border border-gray-300 dark:border-zinc-600 dark:bg-zinc-700 dark:text-gray-100 rounded-md"
+                    placeholder="Describe the round..."></textarea>
+            </div>
+        </div>
+</template>
+</template>
+
+<!-- Success Modal -->
+<div id="success-modal" class="fixed z-50 inset-0 overflow-y-auto hidden" aria-labelledby="modal-title" role="dialog"
+    aria-modal="true">
+    <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+        <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true"></div>
+        <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+        <div
+            class="inline-block align-bottom bg-white dark:bg-zinc-900 rounded-lg px-4 pt-5 pb-4 text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-sm sm:w-full sm:p-6">
+            <div>
+                <div class="mx-auto flex items-center justify-center h-12 w-12 rounded-full bg-green-100">
+                    <svg class="h-6 w-6 text-green-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                    </svg>
+                </div>
+                <div class="mt-3 text-center sm:mt-5">
+                    <h3 class="text-lg leading-6 font-medium text-gray-900 dark:text-gray-100" id="modal-title">
+                        Thanks for sharing!
+                    </h3>
+                    <div class="mt-2">
+                        <p class="text-sm text-gray-500 dark:text-gray-400">
+                            Your contribution helps a lot. Your experience has been posted successfully.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="mt-5 sm:mt-6">
+                <button type="button" onclick="window.location.href='/feed'"
+                    class="inline-flex justify-center w-full rounded-md border border-transparent shadow-sm px-4 py-2 bg-primary-600 text-base font-medium text-white hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 sm:text-sm">
+                    Go to Feed
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        Auth.requireAuth();
+
+        const roundsContainer = document.getElementById('rounds-container');
+        const addRoundBtn = document.getElementById('add-round-btn');
+        const roundTemplate = document.getElementById('round-template');
+        const form = document.getElementById('create-experience-form');
+        const submitBtn = document.getElementById('submit-btn');
+        const pageTitle = document.getElementById('form-title');
+
+        // Check for Edit Mode
+        const searchParams = new URLSearchParams(window.location.search);
+        const editId = searchParams.get('edit');
+        let isEditMode = false;
+        let roundCount = 0;
+
+        // Function to add a new round
+        const addRound = (data = null) => {
+            roundCount++;
+            const clone = roundTemplate.content.cloneNode(true);
+
+            // Update labels and classes
+            clone.querySelector('.round-label').textContent = `Round ${roundCount}`;
+            clone.querySelector('.round-number').value = roundCount;
+
+            if (data) {
+                clone.querySelector('.round-type').value = data.round_type;
+                clone.querySelector('.round-description').value = data.description;
+                if (data.questions_count) clone.querySelector('.round-questions').value = data.questions_count;
+                if (data.duration_minutes) clone.querySelector('.round-duration').value = data.duration_minutes;
+                if (data.focus_area) clone.querySelector('.round-focus-area').value = data.focus_area;
+                if (data.difficulty) clone.querySelector('.round-difficulty').value = data.difficulty;
+            }
+
+            // Add remove event listener
+            clone.querySelector('.remove-round-btn').addEventListener('click', function () {
+                this.closest('.round-item').remove();
+                reindexRounds();
+            });
+
+            roundsContainer.appendChild(clone);
+        };
+
+        // Re-index rounds after deletion
+        const reindexRounds = () => {
+            const items = roundsContainer.querySelectorAll('.round-item');
+            roundCount = 0;
+            items.forEach((item) => {
+                roundCount++;
+                item.querySelector('.round-label').textContent = `Round ${roundCount}`;
+                item.querySelector('.round-number').value = roundCount;
+            });
+        };
+
+        // Initialize Form
+        if (editId) {
+            isEditMode = true;
+            pageTitle.textContent = 'Edit Experience';
+            submitBtn.textContent = 'Update Experience';
+            fetchExperienceData(editId);
+        } else {
+            // Add initial rounds (at least 1 usually)
+            addRound();
+        }
+
+        async function fetchExperienceData(id) {
+            try {
+                const response = await fetch(`/api/experiences/${id}`, {
+                    headers: Auth.getHeaders()
+                });
+                if (response.ok) {
+                    const data = await response.json();
+                    populateForm(data);
+                } else {
+                    UI.showToast('Failed to load experience', 'error');
+                }
+            } catch (error) {
+                console.error(error);
+                UI.showToast('Network error', 'error');
+            }
+        }
+
+        function populateForm(data) {
+            form.company_name.value = data.company_name;
+            form.job_role.value = data.job_role;
+            form.interview_year.value = data.interview_year;
+            form.placement_type.value = data.placement_type;
+            form.difficulty.value = data.difficulty;
+            form.result.value = data.result;
+            form.result.value = data.result;
+            form.is_anonymous.checked = data.is_anonymous;
+            form.allow_comments.checked = data.allow_comments !== false; // Default true if undefined, but API should return it
+            form.preparation_tips.value = data.preparation_tips || '';
+
+            form.common_mistakes.value = data.common_mistakes || '';
+            form.overall_experience.value = data.overall_experience || '';
+
+            // Rounds
+            roundsContainer.innerHTML = ''; // Clear existing
+            roundCount = 0;
+            if (data.rounds && data.rounds.length > 0) {
+                data.rounds.forEach(r => addRound(r));
+            } else {
+                addRound();
+            }
+        }
+
+        // Event Listeners
+        addRoundBtn.addEventListener('click', () => addRound());
+
+        // Form Submit
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            // Construct Payload
+            const formData = new FormData(form);
+            const payload = {
+                company_name: formData.get('company_name'),
+                job_role: formData.get('job_role'),
+                interview_year: parseInt(formData.get('interview_year')),
+                placement_type: formData.get('placement_type'),
+                difficulty: formData.get('difficulty'),
+                result: formData.get('result'),
+                is_anonymous: formData.get('is_anonymous') === 'on',
+                allow_comments: formData.get('allow_comments') === 'on',
+                preparation_tips: formData.get('preparation_tips'),
+
+                common_mistakes: formData.get('common_mistakes'),
+                overall_experience: formData.get('overall_experience'),
+                num_rounds: roundCount,
+                rounds: []
+            };
+
+            // Gather rounds data
+            const roundItems = roundsContainer.querySelectorAll('.round-item');
+
+            // Validate Question Counts
+            for (let i = 0; i < roundItems.length; i++) {
+                const item = roundItems[i];
+                const roundNum = item.querySelector('.round-number').value;
+                const questionCountInput = item.querySelector('.round-questions').value;
+                const focusAreaText = item.querySelector('.round-focus-area').value;
+
+                if (questionCountInput && focusAreaText) {
+                    const count = parseInt(questionCountInput);
+                    // Match numbered list patterns: 1. or 1 . or 1 space
+                    const matches = focusAreaText.match(/(?:^|[\s,]+)(\d+(?:\s*\.|\s))/g);
+                    const detectedCount = matches ? matches.length : 0;
+
+                    if (count !== detectedCount) {
+                        alert(`Mismatch in Round ${roundNum}: You entered ${count} questions but we detected ${detectedCount} in the text area based on numbering (e.g., "1. Question"). Please verify.`);
+                        return; // Stop submission
+                    }
+                }
+            }
+
+            roundItems.forEach(item => {
+                payload.rounds.push({
+                    round_number: parseInt(item.querySelector('.round-number').value),
+                    round_type: item.querySelector('.round-type').value,
+                    description: item.querySelector('.round-description').value,
+                    questions_count: item.querySelector('.round-questions').value ? parseInt(item.querySelector('.round-questions').value) : null,
+                    duration_minutes: item.querySelector('.round-duration').value ? parseInt(item.querySelector('.round-duration').value) : null,
+                    focus_area: item.querySelector('.round-focus-area').value,
+                    difficulty: item.querySelector('.round-difficulty').value || null
+                });
+            });
+
+            if (payload.rounds.length === 0) {
+                UI.showToast('Please add at least one round', 'error');
+                return;
+            }
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = isEditMode ? 'Updating...' : 'Submitting...';
+
+            try {
+                const url = isEditMode ? `/api/experiences/${editId}` : '/api/experiences';
+                const method = isEditMode ? 'PUT' : 'POST';
+
+                const response = await fetch(url, {
+                    method: method,
+                    headers: Auth.getHeaders(),
+                    body: JSON.stringify(payload)
+                });
+
+                if (response.ok) {
+                    if (isEditMode) {
+                        UI.showToast('Experience updated!', 'success');
+                        setTimeout(() => window.location.href = `/experience/${editId}`, 1000);
+                    } else {
+                        // Show Success Modal for new submissions
+                        document.getElementById('success-modal').classList.remove('hidden');
+                    }
+                } else {
+                    const data = await response.json();
+                    UI.showToast(data.detail || 'Failed to submit', 'error');
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = isEditMode ? 'Update Experience' : 'Submit Experience';
+                }
+            } catch (error) {
+                console.error(error);
+                UI.showToast('Network error', 'error');
+                submitBtn.disabled = false;
+                submitBtn.textContent = isEditMode ? 'Update Experience' : 'Submit Experience';
+            }
+        });
+    });
+</script>
+{% endblock %}

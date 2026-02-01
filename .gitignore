@@ -1,0 +1,24 @@
+# Environment variables
+.env
+.env.*
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Virtual environment
+venv/
+.venv/
+
+# OS files
+.DS_Store
+
+# Logs
+*.log
+
+# Editor settings
+.vscode/
+.idea/
+
+# Alembic
+alembic/versions/__pycache__/

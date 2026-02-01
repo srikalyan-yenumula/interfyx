@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{% block title %}Interfyx{% endblock %}</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            200: '#c7d2fe',
+                            300: '#a5b4fc',
+                            400: '#818cf8',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            800: '#3730a3',
+                            900: '#312e81',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Dark Mode - Apply immediately to prevent flash -->
+    <script>
+        if (localStorage.getItem('darkMode') === 'true') {
+            document.documentElement.classList.add('dark');
+        }
+    </script>
+
+    <!-- Custom Styles -->
+    <link rel="stylesheet" href="/static/css/styles.css">
+
+    <!-- Markdown Parser -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+
+    {% block head %}{% endblock %}
+</head>
+
+<body
+    class="bg-gray-50 text-gray-900 dark:bg-zinc-950 dark:text-gray-100 flex flex-col min-h-screen transition-colors duration-200">
+
+    <!-- Navigation -->
+    {% block navbar %}
+    <nav
+        class="bg-white dark:bg-zinc-900 border-b border-gray-200 dark:border-zinc-800 sticky top-0 z-50 transition-colors duration-200">
+        <div class="max-w-screen-xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="hidden sm:flex sm:flex-row justify-between h-auto sm:h-16">
+                <!-- Logo & Left Nav -->
+                <div class="flex">
+                    <div class="flex-shrink-0 flex items-center">
+                        <a href="/" class="flex items-center gap-2">
+                            <span class="text-2xl">🎓</span>
+                            <span class="font-bold text-xl text-gray-900 dark:text-gray-100 tracking-tight">Inter<span
+                                    class="text-primary-600">fyx</span></span>
+                        </a>
+                    </div>
+
+                    <div class="hidden sm:ml-8 sm:flex sm:space-x-8 auth-required hidden">
+                        <a href="/feed"
+                            class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                            Experiences
+                        </a>
+                        <a href="/chat"
+                            class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                            Messages
+                        </a>
+                        <a href="/admin" id="nav-admin-link"
+                            class="hidden border-transparent text-red-500 hover:border-red-300 hover:text-red-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                            Moderation
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Right Nav -->
+                <div class="flex items-center">
+                    <div class="auth-required hidden md:ml-4 md:flex md:items-center md:space-x-4">
+                        <!-- Dark Mode Toggle -->
+                        <button id="dark-mode-toggle"
+                            class="relative p-1 rounded-full text-gray-400 hover:text-gray-500 dark:text-gray-300 dark:hover:text-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors"
+                            title="Toggle dark mode">
+                            <span class="sr-only">Toggle dark mode</span>
+                            <!-- Sun Icon (shown in dark mode) -->
+                            <svg id="sun-icon" class="h-6 w-6 hidden" xmlns="http://www.w3.org/2000/svg" fill="none"
+                                viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                            </svg>
+                            <!-- Moon Icon (shown in light mode) -->
+                            <svg id="moon-icon" class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none"
+                                viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                            </svg>
+                        </button>
+
+                        <!-- Notification Bell -->
+                        <div class="relative ml-2 mr-2">
+                            <button id="notification-btn"
+                                class="relative p-1 rounded-full text-gray-400 hover:text-gray-500 dark:text-gray-300 dark:hover:text-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors">
+                                <span class="sr-only">View notifications</span>
+                                <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                                </svg>
+                                <!-- Badge -->
+                                <span id="notification-badge"
+                                    class="absolute top-0 right-0 block h-2 w-2 rounded-full ring-2 ring-white dark:ring-zinc-900 bg-red-500 hidden"></span>
+                            </button>
+
+                            <!-- Dropdown -->
+                            <div id="notification-dropdown"
+                                class="origin-top-right absolute right-0 mt-2 w-80 rounded-md shadow-lg py-1 bg-white dark:bg-zinc-900 ring-1 ring-black ring-opacity-5 dark:ring-zinc-700 focus:outline-none hidden z-50">
+                                <div
+                                    class="px-4 py-2 border-b border-gray-200 dark:border-zinc-700 flex justify-between items-center">
+                                    <span
+                                        class="text-sm font-medium text-gray-900 dark:text-gray-100">Notifications</span>
+                                    <div class="flex gap-3">
+                                        <button id="mark-all-read-btn"
+                                            class="text-xs text-primary-600 hover:text-primary-800 dark:text-primary-400 dark:hover:text-primary-300">Mark
+                                            all read</button>
+                                        <button id="clear-all-btn"
+                                            class="text-xs text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300">Clear
+                                            all</button>
+                                    </div>
+                                </div>
+                                <div id="notification-list" class="max-h-96 overflow-y-auto">
+                                    <!-- Items will be injected here -->
+                                    <p class="px-4 py-3 text-sm text-gray-500 dark:text-gray-400 text-center">No
+                                        notifications</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <a href="/experience/new"
+                            class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors">
+                            <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M12 4v16m8-8H4" />
+                            </svg>
+                            Share Experience
+                        </a>
+
+                        <!-- Profile Dropdown -->
+                        <div class="ml-3 relative group">
+                            <button type="button"
+                                class="bg-white rounded-full flex text-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+                                id="user-menu-button">
+                                <span class="sr-only">Open user menu</span>
+                                <div
+                                    class="h-8 w-8 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 font-bold border border-primary-200">
+                                    <span id="nav-user-initial">U</span>
+                                </div>
+                            </button>
+
+                            <!-- Dropdown menu -->
+                            <div id="user-menu-dropdown"
+                                class="origin-top-right absolute right-0 mt-2 w-48 rounded-md shadow-lg py-1 bg-white dark:bg-zinc-800 ring-1 ring-black ring-opacity-5 focus:outline-none hidden"
+                                role="menu">
+                                <a href="#" id="nav-profile-link"
+                                    class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-zinc-700">Your
+                                    Profile</a>
+                                <a href="/saved"
+                                    class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-zinc-700">Saved
+                                    Experiences</a>
+                                <a href="/my-experiences"
+                                    class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-zinc-700">My
+                                    Experiences</a>
+                                <a href="#" id="btn-logout"
+                                    class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-zinc-700">Sign
+                                    out</a>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="guest-only flex items-center space-x-4">
+                        <a href="/login" class="text-gray-500 hover:text-gray-900 text-sm font-medium">Sign in</a>
+                        <a href="/register"
+                            class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 shadow-sm transition-colors">
+                            Get Started
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile menu, show/hide based on menu open state. -->
+        <div
+            class="sm:hidden bg-white dark:bg-zinc-900 border-b border-gray-200 dark:border-zinc-800 transition-colors duration-200">
+            <div class="flex items-center justify-between px-4 py-3">
+
+                <!-- Left: Profile -->
+                <div class="relative flex-shrink-0">
+                    <button type="button"
+                        class="bg-white rounded-full flex text-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+                        id="mobile-user-menu-button">
+                        <span class="sr-only">Open user menu</span>
+                        <div
+                            class="h-8 w-8 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 font-bold border border-primary-200">
+                            <span id="mobile-nav-user-initial">U</span>
+                        </div>
+                    </button>
+
+                    <!-- Dropdown menu -->
+                    <div id="mobile-user-menu-dropdown"
+                        class="origin-top-left absolute left-0 mt-2 w-48 rounded-md shadow-lg py-1 bg-white ring-1 ring-black ring-opacity-5 focus:outline-none hidden z-50"
+                        role="menu">
+                        <a href="#" id="mobile-nav-profile-link"
+                            class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Your Profile</a>
+                        <a href="/saved" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Saved
+                            Experiences</a>
+                        <a href="/my-experiences" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">My
+                            Experiences</a>
+                        <a href="/admin" id="mobile-nav-admin-link"
+                            class="hidden block px-4 py-2 text-sm text-red-600 hover:bg-gray-100 font-medium">Moderation</a>
+                        <a href="#" id="mobile-btn-logout"
+                            class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Sign out</a>
+                    </div>
+                </div>
+
+                <!-- Center: Brand -->
+                <div class="flex items-center gap-4 flex-1 justify-center min-w-0 px-2">
+                    <a href="/" class="flex items-center gap-2">
+                        <span class="text-2xl">🎓</span>
+                        <span class="font-bold text-xl text-gray-900 dark:text-gray-100 tracking-tight">Inter<span
+                                class="text-primary-600">fyx</span></span>
+                    </a>
+                </div>
+
+                <!-- Right: Dark Mode, Notifications & Chat -->
+                <div class="flex items-center space-x-3 flex-shrink-0">
+                    <!-- Dark Mode Toggle (Mobile) -->
+                    <button id="mobile-dark-mode-toggle"
+                        class="p-1 rounded-full text-gray-400 hover:text-gray-500 dark:text-gray-300 dark:hover:text-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors"
+                        title="Toggle dark mode">
+                        <span class="sr-only">Toggle dark mode</span>
+                        <!-- Sun Icon (shown in dark mode) -->
+                        <svg id="mobile-sun-icon" class="h-6 w-6 hidden" xmlns="http://www.w3.org/2000/svg" fill="none"
+                            viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                        </svg>
+                        <!-- Moon Icon (shown in light mode) -->
+                        <svg id="mobile-moon-icon" class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none"
+                            viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                        </svg>
+                    </button>
+
+                    <!-- Notifications -->
+                    <div class="relative">
+                        <button id="mobile-notification-btn"
+                            class="relative p-1 rounded-full text-gray-400 hover:text-gray-500 dark:text-gray-300 dark:hover:text-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors">
+                            <span class="sr-only">View notifications</span>
+                            <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                            </svg>
+                            <!-- Badge -->
+                            <span id="mobile-notification-badge"
+                                class="absolute top-0 right-0 block h-2 w-2 rounded-full ring-2 ring-white dark:ring-zinc-900 bg-red-500 hidden"></span>
+                        </button>
+
+                        <!-- Dropdown -->
+                        <div id="mobile-notification-dropdown"
+                            class="origin-top-right absolute right-0 mt-2 w-80 rounded-md shadow-lg py-1 bg-white dark:bg-zinc-900 ring-1 ring-black ring-opacity-5 dark:ring-zinc-700 focus:outline-none hidden z-50">
+                            <div
+                                class="px-4 py-2 border-b border-gray-200 dark:border-zinc-700 flex justify-between items-center">
+                                <span class="text-sm font-medium text-gray-900 dark:text-gray-100">Notifications</span>
+                                <div class="flex gap-3">
+                                    <button id="mobile-mark-all-read-btn"
+                                        class="text-xs text-primary-600 hover:text-primary-800 dark:text-primary-400 dark:hover:text-primary-300">Mark
+                                        all read</button>
+                                    <button id="mobile-clear-all-btn"
+                                        class="text-xs text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300">Clear
+                                        all</button>
+                                </div>
+                            </div>
+                            <div id="mobile-notification-list" class="max-h-96 overflow-y-auto">
+                                <!-- Items will be injected here -->
+                                <p class="px-4 py-3 text-sm text-gray-500 dark:text-gray-400 text-center">No
+                                    notifications</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Chat -->
+                    <a href="/chat"
+                        class="p-1 rounded-full text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                        <span class="sr-only">Messages</span>
+                        <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                        </svg>
+                    </a>
+                </div>
+
+            </div>
+        </div>
+    </nav>
+    {% endblock %}
+
+    <!-- Content -->
+    <main class="flex-grow">
+        <!-- Toast Container -->
+        <div id="toast-container" class="fixed top-20 right-5 z-50 flex flex-col gap-2"></div>
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer
+        class="bg-white dark:bg-zinc-900 border-t border-gray-200 dark:border-zinc-800 mt-auto transition-colors duration-200">
+        <div class="max-w-screen-xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col md:flex-row justify-between items-center">
+                <div class="text-sm text-gray-500 dark:text-gray-400">
+                    &copy; <span id="current-year"></span> Interfyx. Internal use only.
+                </div>
+                <div class="flex space-x-6 mt-4 md:mt-0 text-sm text-gray-500 dark:text-gray-400">
+                    <a href="/guidelines" class="hover:text-gray-900 dark:hover:text-gray-200">Posting Guidelines</a>
+                    <a href="/privacy" class="hover:text-gray-900 dark:hover:text-gray-200">Privacy</a>
+                    <a href="#" id="footer-contact-admin" class="hover:text-gray-900 dark:hover:text-gray-200">Contact
+                        Admin</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Main JS -->
+    <script src="/static/js/main.js"></script>
+
+    <!-- Auto-update user initial -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const user = JSON.parse(localStorage.getItem('user_info') || '{}');
+            const initialEl = document.getElementById('nav-user-initial');
+            const mobileInitialEl = document.getElementById('mobile-nav-user-initial');
+            if (initialEl && user.name) {
+                initialEl.textContent = user.name.charAt(0).toUpperCase();
+            }
+            if (mobileInitialEl && user.name) {
+                mobileInitialEl.textContent = user.name.charAt(0).toUpperCase();
+            }
+        });
+    </script>
+
+    <!-- Dark Mode Toggle Logic -->
+    <script>
+        // Initialize dark mode from localStorage or system preference
+        (function () {
+            const darkMode = localStorage.getItem('darkMode');
+            if (darkMode === 'true' || (!darkMode && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                document.documentElement.classList.add('dark');
+            }
+        })();
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const darkModeToggle = document.getElementById('dark-mode-toggle');
+            const mobileDarkModeToggle = document.getElementById('mobile-dark-mode-toggle');
+            const sunIcon = document.getElementById('sun-icon');
+            const moonIcon = document.getElementById('moon-icon');
+            const mobileSunIcon = document.getElementById('mobile-sun-icon');
+            const mobileMoonIcon = document.getElementById('mobile-moon-icon');
+
+            // Update icons based on current mode
+            function updateIcons() {
+                const isDark = document.documentElement.classList.contains('dark');
+                if (isDark) {
+                    sunIcon?.classList.remove('hidden');
+                    moonIcon?.classList.add('hidden');
+                    mobileSunIcon?.classList.remove('hidden');
+                    mobileMoonIcon?.classList.add('hidden');
+                } else {
+                    sunIcon?.classList.add('hidden');
+                    moonIcon?.classList.remove('hidden');
+                    mobileSunIcon?.classList.add('hidden');
+                    mobileMoonIcon?.classList.remove('hidden');
+                }
+            }
+
+            // Toggle dark mode
+            function toggleDarkMode() {
+                document.documentElement.classList.toggle('dark');
+                const isDark = document.documentElement.classList.contains('dark');
+                localStorage.setItem('darkMode', isDark);
+                updateIcons();
+            }
+
+            // Add event listeners
+            if (darkModeToggle) {
+                darkModeToggle.addEventListener('click', toggleDarkMode);
+            }
+            if (mobileDarkModeToggle) {
+                mobileDarkModeToggle.addEventListener('click', toggleDarkMode);
+            }
+
+            // Initial icon update
+            updateIcons();
+        });
+    </script>
+    <script>
+        document.getElementById('current-year').textContent = new Date().getFullYear();
+    </script>
+    {% block scripts %}{% endblock %}
+    <!-- Notifications Logic -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            if (!Auth.isAuthenticated()) return;
+
+            const notifBtn = document.getElementById('notification-btn');
+            const notifDropdown = document.getElementById('notification-dropdown');
+            const notifList = document.getElementById('notification-list');
+            const notifBadge = document.getElementById('notification-badge');
+            const markAllReadBtn = document.getElementById('mark-all-read-btn');
+
+            const mobileNotifBtn = document.getElementById('mobile-notification-btn');
+            const mobileNotifDropdown = document.getElementById('mobile-notification-dropdown');
+            const mobileNotifList = document.getElementById('mobile-notification-list');
+            const mobileNotifBadge = document.getElementById('mobile-notification-badge');
+            const mobileMarkAllReadBtn = document.getElementById('mobile-mark-all-read-btn');
+
+            let lastCount = -1;
+
+            // Toggle Dropdown
+            if (notifBtn) {
+                notifBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    notifDropdown.classList.toggle('hidden');
+                    if (!notifDropdown.classList.contains('hidden')) {
+                        fetchNotifications(); // Refresh on open
+                    }
+                });
+            }
+
+            if (mobileNotifBtn) {
+                mobileNotifBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    mobileNotifDropdown.classList.toggle('hidden');
+                    if (!mobileNotifDropdown.classList.contains('hidden')) {
+                        fetchNotifications(); // Refresh on open
+                    }
+                });
+            }
+
+            // Close when clicking outside
+            document.addEventListener('click', (e) => {
+                if (!notifBtn.contains(e.target) && !notifDropdown.contains(e.target)) {
+                    notifDropdown.classList.add('hidden');
+                }
+                if (!mobileNotifBtn.contains(e.target) && !mobileNotifDropdown.contains(e.target)) {
+                    mobileNotifDropdown.classList.add('hidden');
+                }
+            });
+
+            // Mark all read
+            if (markAllReadBtn) {
+                markAllReadBtn.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    try {
+                        await fetch('/api/notifications/read-all', {
+                            method: 'PUT',
+                            headers: Auth.getHeaders()
+                        });
+                        fetchNotifications();
+                        fetchUnreadCount();
+                        // Close the dropdown
+                        notifDropdown.classList.add('hidden');
+                    } catch (err) {
+                        console.error('Failed to mark all read', err);
+                    }
+                });
+            }
+
+            if (mobileMarkAllReadBtn) {
+                mobileMarkAllReadBtn.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    try {
+                        await fetch('/api/notifications/read-all', {
+                            method: 'PUT',
+                            headers: Auth.getHeaders()
+                        });
+                        fetchNotifications();
+                        fetchUnreadCount();
+                        // Close the dropdown
+                        mobileNotifDropdown.classList.add('hidden');
+                    } catch (err) {
+                        console.error('Failed to mark all read', err);
+                    }
+                });
+            }
+
+            // Clear all notifications
+            const clearAllBtn = document.getElementById('clear-all-btn');
+            const mobileClearAllBtn = document.getElementById('mobile-clear-all-btn');
+
+            if (clearAllBtn) {
+                clearAllBtn.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    try {
+                        await fetch('/api/notifications/clear-all', {
+                            method: 'DELETE',
+                            headers: Auth.getHeaders()
+                        });
+                        fetchNotifications();
+                        fetchUnreadCount();
+                        // Close the dropdown
+                        notifDropdown.classList.add('hidden');
+                    } catch (err) {
+                        console.error('Failed to clear all notifications', err);
+                    }
+                });
+            }
+
+            if (mobileClearAllBtn) {
+                mobileClearAllBtn.addEventListener('click', async (e) => {
+                    e.stopPropagation();
+                    try {
+                        await fetch('/api/notifications/clear-all', {
+                            method: 'DELETE',
+                            headers: Auth.getHeaders()
+                        });
+                        fetchNotifications();
+                        fetchUnreadCount();
+                        // Close the dropdown
+                        mobileNotifDropdown.classList.add('hidden');
+                    } catch (err) {
+                        console.error('Failed to clear all notifications', err);
+                    }
+                });
+            }
+
+            // Fetch Notifications
+            async function fetchNotifications() {
+                try {
+                    const res = await fetch('/api/notifications/?limit=10', {
+                        headers: Auth.getHeaders()
+                    });
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    renderNotifications(data);
+                    renderMobileNotifications(data);
+                } catch (err) {
+                    console.error('Failed to fetch notifications', err);
+                }
+            }
+
+            // Fetch Unread Count
+            async function fetchUnreadCount() {
+                try {
+                    const res = await fetch('/api/notifications/unread-count', {
+                        headers: Auth.getHeaders()
+                    });
+                    if (!res.ok) return;
+                    const data = await res.json();
+
+                    // Show toast if count increased
+                    if (data.count > lastCount && lastCount !== -1) {
+                        fetchLatestNotification();
+                    }
+
+                    updateBadge(data.count);
+                    lastCount = data.count;
+
+                } catch (err) {
+                    console.error('Failed to fetch unread count', err);
+                }
+            }
+
+            // Fetch and Show Latest Notification Toast
+            async function fetchLatestNotification() {
+                try {
+                    const res = await fetch('/api/notifications/?limit=1', {
+                        headers: Auth.getHeaders()
+                    });
+                    if (!res.ok) return;
+                    const notifications = await res.json();
+                    if (notifications.length > 0) {
+                        const latest = notifications[0];
+                        UI.showToast(latest.content, 'info');
+                    }
+                } catch (err) {
+                    console.error('Failure showing notification toast', err);
+                }
+            }
+
+            // Update Badge
+            function updateBadge(count) {
+                if (count > 0) {
+                    if (notifBadge) notifBadge.classList.remove('hidden');
+                    if (mobileNotifBadge) mobileNotifBadge.classList.remove('hidden');
+                } else {
+                    if (notifBadge) notifBadge.classList.add('hidden');
+                    if (mobileNotifBadge) mobileNotifBadge.classList.add('hidden');
+                }
+            }
+
+            // Render List
+            function renderNotifications(notifications) {
+                if (notifications.length === 0) {
+                    notifList.innerHTML = '<p class="px-4 py-3 text-sm text-gray-500 dark:text-gray-400 text-center">No notifications</p>';
+                    return;
+                }
+
+                notifList.innerHTML = notifications.map(n => `
+                    <div class="px-4 py-3 border-b border-gray-100 dark:border-zinc-700 hover:bg-gray-50 dark:hover:bg-zinc-800 cursor-pointer ${n.is_read ? 'opacity-60' : 'bg-blue-50 dark:bg-zinc-800'}" onclick="handleNotificationClick('${n.id}', '${n.type}', '${n.related_id}')">
+                        <p class="text-sm font-medium text-gray-900 dark:text-gray-100">${n.content}</p>
+                        <p class="text-xs text-gray-500 mt-1">${UI.formatDateRelative(n.created_at)}</p>
+                    </div>
+                `).join('');
+            }
+
+            // Render Mobile List
+            function renderMobileNotifications(notifications) {
+                if (!mobileNotifList) return;
+
+                if (notifications.length === 0) {
+                    mobileNotifList.innerHTML = '<p class="px-4 py-3 text-sm text-gray-500 dark:text-gray-400 text-center">No notifications</p>';
+                    return;
+                }
+
+                mobileNotifList.innerHTML = notifications.map(n => `
+                    <div class="px-4 py-3 border-b border-gray-100 dark:border-zinc-700 hover:bg-gray-50 dark:hover:bg-zinc-800 cursor-pointer ${n.is_read ? 'opacity-60' : 'bg-blue-50 dark:bg-zinc-800'}" onclick="handleNotificationClick('${n.id}', '${n.type}', '${n.related_id}')">
+                        <p class="text-sm font-medium text-gray-900 dark:text-gray-100">${n.content}</p>
+                        <p class="text-xs text-gray-500 mt-1">${UI.formatDateRelative(n.created_at)}</p>
+                    </div>
+                `).join('');
+            }
+
+            // Handle Click
+            window.handleNotificationClick = async (id, type, relatedId) => {
+                // Mark as read
+                try {
+                    await fetch(`/api/notifications/${id}/read`, {
+                        method: 'PUT',
+                        headers: Auth.getHeaders()
+                    });
+
+                    // Redirect based on type
+                    if (type === 'message' || type === 'chat_request') {
+                        window.location.href = '/chat';
+                    }
+
+                    fetchNotifications();
+                    fetchUnreadCount();
+
+                } catch (err) {
+                    console.error(err);
+                }
+            };
+
+            // Initial poll
+            fetchUnreadCount();
+
+            // Poll every 3 seconds
+            setInterval(fetchUnreadCount, 3000);
+        });
+    </script>
+
+    <!-- Mobile Menu Toggle Script -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const mobileMenuToggle = document.getElementById('mobile-menu-toggle');
+            const mobileMenu = document.getElementById('mobile-menu');
+
+            if (mobileMenuToggle) {
+                mobileMenuToggle.addEventListener('click', () => {
+                    mobileMenu.classList.toggle('hidden');
+                });
+            }
+        });
+    </script>
+
+    <!-- Contact Admin Modal -->
+    <div id="contact-admin-modal" class="fixed inset-0 z-50 overflow-y-auto hidden" aria-labelledby="modal-title"
+        role="dialog" aria-modal="true">
+        <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+            <!-- Background overlay -->
+            <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true"></div>
+
+            <!-- This element is to trick the browser into centering the modal contents. -->
+            <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+
+            <div
+                class="inline-block align-bottom bg-white dark:bg-zinc-800 rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+                <div id="contact-admin-form">
+                    <div class="bg-white dark:bg-zinc-800 px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                        <div class="sm:flex sm:items-start">
+                            <div
+                                class="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-blue-100 dark:bg-blue-900 sm:mx-0 sm:h-10 sm:w-10">
+                                <svg class="h-6 w-6 text-blue-600 dark:text-blue-300" xmlns="http://www.w3.org/2000/svg"
+                                    fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                            </div>
+                            <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
+                                <h3 class="text-lg leading-6 font-medium text-gray-900 dark:text-gray-100"
+                                    id="modal-title">
+                                    Contact Admin
+                                </h3>
+                                <div class="mt-2">
+                                    <p class="text-sm text-gray-500 dark:text-gray-400">
+                                        Why do you need to contact the admin?
+                                    </p>
+                                    <textarea id="contact-reason" rows="4"
+                                        class="mt-2 shadow-sm focus:ring-primary-500 focus:border-primary-500 block w-full sm:text-sm border-gray-300 dark:border-zinc-600 dark:bg-zinc-700 dark:text-gray-100 rounded-md"
+                                        placeholder="Describe your issue or request..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Success State -->
+                <div id="contact-admin-success" class="hidden">
+                    <div class="bg-white dark:bg-zinc-800 px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                        <div class="sm:flex sm:items-start">
+                            <div
+                                class="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-green-100 dark:bg-green-900 sm:mx-0 sm:h-10 sm:w-10">
+                                <svg class="h-6 w-6 text-green-600 dark:text-green-300"
+                                    xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                    stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                        d="M5 13l4 4L19 7" />
+                                </svg>
+                            </div>
+                            <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
+                                <h3 class="text-lg leading-6 font-medium text-gray-900 dark:text-gray-100">
+                                    Request Sent
+                                </h3>
+                                <div class="mt-2">
+                                    <p class="text-sm text-gray-500 dark:text-gray-400">
+                                        Your request has been sent. You will be notified when the admin accepts your
+                                        request.
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-gray-50 dark:bg-zinc-700 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse"
+                    id="contact-admin-footer">
+                    <button type="button" id="submit-contact-admin"
+                        class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-primary-600 text-base font-medium text-white hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 sm:ml-3 sm:w-auto sm:text-sm">
+                        Send Request
+                    </button>
+                    <button type="button" id="cancel-contact-admin"
+                        class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 dark:border-zinc-600 shadow-sm px-4 py-2 bg-white dark:bg-zinc-800 text-base font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-zinc-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+                        Cancel
+                    </button>
+                    <button type="button" id="btn-close-success"
+                        class="hidden w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-primary-600 text-base font-medium text-white hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 sm:ml-3 sm:w-auto sm:text-sm">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Contact Admin Logic -->
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const footerLink = document.getElementById('footer-contact-admin');
+            const modal = document.getElementById('contact-admin-modal');
+            const formView = document.getElementById('contact-admin-form');
+            const successView = document.getElementById('contact-admin-success');
+            const cancelBtn = document.getElementById('cancel-contact-admin');
+            const submitBtn = document.getElementById('submit-contact-admin');
+            const closeSuccessBtn = document.getElementById('btn-close-success');
+            const reasonInput = document.getElementById('contact-reason');
+            const modalOverlay = modal.querySelector('.bg-gray-500');
+
+            // Reset modal state
+            const resetModal = () => {
+                formView.classList.remove('hidden');
+                successView.classList.add('hidden');
+                submitBtn.classList.remove('hidden');
+                cancelBtn.classList.remove('hidden');
+                if (closeSuccessBtn) closeSuccessBtn.classList.add('hidden');
+                cancelBtn.textContent = 'Cancel';
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Send Request';
+                reasonInput.value = '';
+                // Reset title if it was changed
+                const title = document.querySelector('#contact-admin-success h3');
+                if (title) title.textContent = 'Request Sent';
+            };
+
+            if (footerLink) {
+                footerLink.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    if (!Auth.isAuthenticated()) {
+                        UI.showToast('Please login to contact admin', 'error');
+                        return;
+                    }
+                    resetModal();
+                    modal.classList.remove('hidden');
+                });
+            }
+
+            const closeModal = () => {
+                modal.classList.add('hidden');
+                resetModal();
+            };
+
+            if (cancelBtn) {
+                cancelBtn.addEventListener('click', closeModal);
+            }
+
+            if (closeSuccessBtn) {
+                closeSuccessBtn.addEventListener('click', closeModal);
+            }
+
+            if (submitBtn) {
+                submitBtn.addEventListener('click', async () => {
+                    const reason = reasonInput.value.trim();
+                    if (!reason) {
+                        UI.showToast('Please provide a reason', 'error');
+                        return;
+                    }
+
+                    submitBtn.disabled = true;
+                    submitBtn.textContent = 'Sending...';
+
+                    try {
+                        const response = await fetch('/api/chat/contact-admin', {
+                            method: 'POST',
+                            headers: {
+                                ...Auth.getHeaders(),
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({ reason })
+                        });
+
+                        const data = await response.json();
+
+                        if (response.ok) {
+                            // Switch to success view
+                            formView.classList.add('hidden');
+                            successView.classList.remove('hidden');
+                            submitBtn.classList.add('hidden');
+                            cancelBtn.classList.add('hidden');
+                            if (closeSuccessBtn) closeSuccessBtn.classList.remove('hidden');
+
+                        } else {
+                            if (data.detail === "Already requested") {
+                                UI.showToast('You already have an active request.', 'info');
+                                // Show success view but with different text
+                                formView.classList.add('hidden');
+                                successView.classList.remove('hidden');
+                                submitBtn.classList.add('hidden');
+                                cancelBtn.classList.add('hidden');
+                                if (closeSuccessBtn) closeSuccessBtn.classList.remove('hidden');
+                                document.querySelector('#contact-admin-success h3').textContent = 'Request Already Active';
+                            } else {
+                                UI.showToast(data.detail || 'Failed to send request', 'error');
+                                submitBtn.disabled = false;
+                                submitBtn.textContent = 'Send Request';
+                            }
+                        }
+                    } catch (error) {
+                        console.error('Contact admin error:', error);
+                        UI.showToast('Network error', 'error');
+                        submitBtn.disabled = false;
+                        submitBtn.textContent = 'Send Request';
+                    }
+                });
+            }
+
+            // Close on click outside (background overlay)
+            if (modalOverlay) {
+                modalOverlay.addEventListener('click', closeModal);
+            }
+        });
+    </script>
+</body>
+
+</html>

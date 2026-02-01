@@ -1,0 +1,249 @@
+{% extends "base.html" %}
+
+{% block title %}User Profile - Interfyx{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+    <div class="px-4 py-6 sm:px-0">
+
+        <!-- Profile Header -->
+        <div class="bg-white dark:bg-zinc-900 shadow overflow-hidden sm:rounded-lg mb-8 transition-colors">
+            <div class="px-4 py-5 sm:px-6 flex flex-col items-center text-center">
+                <div
+                    class="h-24 w-24 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 font-bold border border-primary-200 text-3xl mb-4">
+                    <span id="profile-initial">U</span>
+                </div>
+                <h2 id="profile-name" class="text-2xl font-bold text-gray-900 dark:text-gray-100">User Name</h2>
+                <p id="profile-branch" class="text-sm text-gray-500">Branch</p>
+                <div class="mt-2 text-sm text-gray-500">
+                    <span id="profile-role"
+                        class="px-2 py-1 bg-gray-100 dark:bg-zinc-800 rounded-full text-xs font-medium capitalize text-gray-700 dark:text-gray-300">Student</span>
+                    <span class="mx-2">•</span>
+                    <span id="profile-batch">Batch 202X</span>
+                </div>
+
+                <!-- Stats -->
+                <div
+                    class="mt-6 flex justify-center space-x-12 w-full max-w-md border-t border-gray-100 dark:border-zinc-700 pt-6">
+                    <div>
+                        <span id="stat-experiences"
+                            class="block text-2xl font-bold text-gray-900 dark:text-gray-100">0</span>
+                        <span class="text-xs text-gray-500 uppercase tracking-wide">Shared</span>
+                    </div>
+                    <div>
+                        <span id="stat-upvotes"
+                            class="block text-2xl font-bold text-gray-900 dark:text-gray-100">0</span>
+                        <span class="text-xs text-gray-500 uppercase tracking-wide">Upvotes</span>
+                    </div>
+                </div>
+
+                <div id="self-actions" class="mt-6 hidden">
+                    <button id="edit-profile-btn"
+                        class="inline-flex items-center px-4 py-2 border border-gray-300 dark:border-zinc-600 shadow-sm text-sm font-medium rounded-md text-gray-700 dark:text-gray-300 bg-white dark:bg-zinc-800 hover:bg-gray-50 dark:hover:bg-zinc-700">
+                        <svg class="h-4 w-4 mr-2 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
+                        </svg>
+                        Edit Profile
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Interviewed Companies -->
+        <div class="bg-white dark:bg-zinc-900 shadow overflow-hidden sm:rounded-lg mb-8 transition-colors">
+            <div class="px-4 py-5 sm:px-6">
+                <h3 class="text-lg leading-6 font-medium text-gray-900 dark:text-gray-100">Companies Interviewed At</h3>
+            </div>
+            <div class="border-t border-gray-200 dark:border-zinc-700 px-4 py-5 sm:px-6">
+                <div id="companies-list" class="flex flex-wrap gap-2">
+                    <!-- Badges -->
+                </div>
+                <p id="no-companies" class="text-sm text-gray-500 hidden">No interviews shared yet.</p>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<!-- Edit Profile Modal -->
+<div id="edit-modal" class="fixed z-10 inset-0 overflow-y-auto hidden" aria-labelledby="modal-title" role="dialog"
+    aria-modal="true">
+    <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+        <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true"></div>
+        <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+        <div
+            class="inline-block align-bottom bg-white dark:bg-zinc-900 rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+            <div class="bg-white dark:bg-zinc-900 px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                <h3 class="text-lg leading-6 font-medium text-gray-900 dark:text-gray-100" id="modal-title">Edit Profile
+                </h3>
+                <div class="mt-4 space-y-4">
+                    <div>
+                        <label for="edit-name"
+                            class="block text-sm font-medium text-gray-700 dark:text-gray-300">Name</label>
+                        <input type="text" id="edit-name"
+                            class="mt-1 shadow-sm focus:ring-primary-500 focus:border-primary-500 block w-full sm:text-sm border-gray-300 dark:border-zinc-600 dark:bg-zinc-800 dark:text-gray-100 rounded-md">
+                    </div>
+                    <div>
+                        <label for="edit-branch"
+                            class="block text-sm font-medium text-gray-700 dark:text-gray-300">Branch</label>
+                        <select id="edit-branch"
+                            class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 dark:border-zinc-600 dark:bg-zinc-800 dark:text-gray-100 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm rounded-md">
+                            <option value="">Select your branch</option>
+                            <option value="Information Technology (IT)">Information Technology (IT)</option>
+                            <option value="Computer Science (CSE)">Computer Science (CSE)</option>
+                            <option value="CSM">CSM</option>
+                            <option value="CSD">CSD</option>
+                            <option value="IOT">IOT</option>
+                            <option value="ECE">ECE</option>
+                            <option value="EEE">EEE</option>
+                            <option value="Mechanical (MECH)">Mechanical (MECH)</option>
+                            <option value="Civil">Civil</option>
+                            <option value="Chemical">Chemical</option>
+                            <option value="Others">Others</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="edit-visibility"
+                            class="block text-sm font-medium text-gray-700 dark:text-gray-300">Profile
+                            Visibility</label>
+                        <select id="edit-visibility"
+                            class="mt-1 block w-full pl-3 pr-10 py-2 text-base border-gray-300 dark:border-zinc-600 dark:bg-zinc-800 dark:text-gray-100 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm rounded-md">
+                            <option value="public">Public (Full Profile)</option>
+                            <option value="limited">Limited (Hide Name)</option>
+                        </select>
+                        <p class="mt-1 text-xs text-gray-500">Limited mode hides your name and personal identity from
+                            others.</p>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-gray-50 dark:bg-zinc-800 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                <button type="button" id="save-profile-btn"
+                    class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-primary-600 text-base font-medium text-white hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 sm:ml-3 sm:w-auto sm:text-sm">
+                    Save Changes
+                </button>
+                <button type="button" id="close-modal-btn"
+                    class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 dark:border-zinc-600 shadow-sm px-4 py-2 bg-white dark:bg-zinc-700 text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-zinc-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        Auth.requireAuth();
+
+        const userId = "{{ user_id }}";
+        const currentUser = JSON.parse(localStorage.getItem('user_info') || '{}');
+        const isMe = currentUser.id === userId;
+
+        // Fetch User Data
+        const fetchUserData = async () => {
+            try {
+                const response = await fetch(`/api/profiles/${userId}`, {
+                    headers: Auth.getHeaders()
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    renderProfile(data);
+                } else {
+                    UI.showToast('User not found', 'error');
+                }
+            } catch (error) {
+                console.error(error);
+                UI.showToast('Network error', 'error');
+            }
+        };
+
+        // Render Profile
+        const renderProfile = (user) => {
+            document.getElementById('profile-name').textContent = user.name;
+            document.getElementById('profile-branch').textContent = user.branch;
+            document.getElementById('profile-batch').textContent = `Batch ${user.batch_year}`;
+            document.getElementById('profile-role').textContent = user.role.replace('_', ' ');
+            document.getElementById('profile-initial').textContent = user.name.charAt(0).toUpperCase();
+
+            // Stats
+            document.getElementById('stat-experiences').textContent = user.experiences_count;
+            document.getElementById('stat-upvotes').textContent = user.total_upvotes;
+
+            // Companies
+            const companiesList = document.getElementById('companies-list');
+            companiesList.innerHTML = '';
+
+            if (user.companies_interviewed.length === 0) {
+                document.getElementById('no-companies').classList.remove('hidden');
+            } else {
+                user.companies_interviewed.forEach(company => {
+                    const span = document.createElement('span');
+                    span.className = 'inline-flex items-center px-3 py-0.5 rounded-full text-sm font-medium bg-blue-100 text-blue-800';
+                    span.textContent = company;
+                    companiesList.appendChild(span);
+                });
+            }
+
+            // Edit Actions
+            if (isMe) {
+                document.getElementById('self-actions').classList.remove('hidden');
+
+                // Setup Modal
+                const modal = document.getElementById('edit-modal');
+                const editBtn = document.getElementById('edit-profile-btn');
+                const closeBtn = document.getElementById('close-modal-btn');
+                const saveBtn = document.getElementById('save-profile-btn');
+
+                editBtn.onclick = () => {
+                    document.getElementById('edit-name').value = user.name;
+                    document.getElementById('edit-branch').value = user.branch;
+                    document.getElementById('edit-visibility').value = user.profile_visibility || 'public';
+                    modal.classList.remove('hidden');
+                };
+
+                closeBtn.onclick = () => modal.classList.add('hidden');
+
+                saveBtn.onclick = async () => {
+                    const newName = document.getElementById('edit-name').value;
+                    const newBranch = document.getElementById('edit-branch').value;
+                    const newVisibility = document.getElementById('edit-visibility').value;
+
+                    try {
+                        const res = await fetch('/api/profiles/me', {
+                            method: 'PUT',
+                            headers: Auth.getHeaders(),
+                            body: JSON.stringify({
+                                name: newName,
+                                branch: newBranch,
+                                profile_visibility: newVisibility
+                            })
+                        });
+
+                        if (res.ok) {
+                            UI.showToast('Profile updated', 'success');
+                            const updatedUser = await res.json();
+                            // Update local storage too to reflect name change in nav
+                            localStorage.setItem('user_info', JSON.stringify({ ...currentUser, name: updatedUser.name }));
+                            window.location.reload();
+                        } else {
+                            UI.showToast('Failed to update', 'error');
+                        }
+                    } catch (e) {
+                        UI.showToast('Error saving profile', 'error');
+                    }
+                };
+            }
+        };
+
+        fetchUserData();
+    });
+</script>
+{% endblock %}
+
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- ...existing code... -->
+</head>

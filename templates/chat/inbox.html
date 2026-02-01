@@ -1,0 +1,870 @@
+{% extends "base.html" %}
+
+{% block navbar %}
+<!-- NOTE: Desktop navbar duplicated intentionally for mobile UX isolation.
+     Keep in sync with base.html navbar changes. -->
+<nav
+    class="bg-white dark:bg-zinc-900 border-b border-gray-200 dark:border-zinc-700 sticky top-0 z-50 transition-colors">
+    <div class="max-w-screen-xl mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Desktop Nav (Visible on sm and up) -->
+        <div class="hidden sm:flex sm:flex-row justify-between h-auto sm:h-16">
+            <!-- Logo & Left Nav -->
+            <div class="flex">
+                <div class="flex-shrink-0 flex items-center">
+                    <a href="/" class="flex items-center gap-2">
+                        <span class="text-2xl">🎓</span>
+                        <span class="font-bold text-xl text-gray-900 dark:text-gray-100 tracking-tight">Inter<span
+                                class="text-primary-600">fyx</span></span>
+                    </a>
+                </div>
+
+                <div class="hidden sm:ml-8 sm:flex sm:space-x-8 auth-required hidden">
+                    <a href="/feed"
+                        class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                        Experiences
+                    </a>
+                    <a href="/chat"
+                        class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                        Messages
+                    </a>
+                    <a href="/admin" id="nav-admin-link"
+                        class="hidden border-transparent text-red-500 hover:border-red-300 hover:text-red-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                        Moderation
+                    </a>
+                </div>
+            </div>
+
+            <!-- Right Nav -->
+            <div class="flex items-center">
+                <div class="auth-required hidden md:ml-4 md:flex md:items-center md:space-x-4">
+                    <!-- Dark Mode Toggle -->
+                    <button id="dark-mode-toggle"
+                        class="relative p-1 rounded-full text-gray-400 hover:text-gray-500 dark:text-gray-300 dark:hover:text-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors"
+                        title="Toggle dark mode">
+                        <span class="sr-only">Toggle dark mode</span>
+                        <!-- Sun Icon (shown in dark mode) -->
+                        <svg id="sun-icon" class="h-6 w-6 hidden" xmlns="http://www.w3.org/2000/svg" fill="none"
+                            viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z" />
+                        </svg>
+                        <!-- Moon Icon (shown in light mode) -->
+                        <svg id="moon-icon" class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none"
+                            viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
+                        </svg>
+                    </button>
+
+                    <!-- Notification Bell -->
+                    <div class="relative ml-2 mr-2">
+                        <button id="notification-btn"
+                            class="relative p-1 rounded-full text-gray-400 hover:text-gray-500 dark:text-gray-300 dark:hover:text-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors">
+                            <span class="sr-only">View notifications</span>
+                            <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                                stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                    d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
+                            </svg>
+                            <!-- Badge -->
+                            <span id="notification-badge"
+                                class="absolute top-0 right-0 block h-2 w-2 rounded-full ring-2 ring-white dark:ring-zinc-900 bg-red-500 hidden"></span>
+                        </button>
+
+                        <!-- Dropdown -->
+                        <div id="notification-dropdown"
+                            class="origin-top-right absolute right-0 mt-2 w-80 rounded-md shadow-lg py-1 bg-white dark:bg-zinc-900 ring-1 ring-black ring-opacity-5 dark:ring-zinc-700 focus:outline-none hidden z-50">
+                            <div
+                                class="px-4 py-2 border-b border-gray-200 dark:border-zinc-700 flex justify-between items-center">
+                                <span class="text-sm font-medium text-gray-900 dark:text-gray-100">Notifications</span>
+                                <div class="flex gap-3">
+                                    <button id="mark-all-read-btn"
+                                        class="text-xs text-primary-600 hover:text-primary-800 dark:text-primary-400 dark:hover:text-primary-300">Mark
+                                        all read</button>
+                                    <button id="clear-all-btn"
+                                        class="text-xs text-red-600 hover:text-red-800 dark:text-red-400 dark:hover:text-red-300">Clear
+                                        all</button>
+                                </div>
+                            </div>
+                            <div id="notification-list" class="max-h-96 overflow-y-auto">
+                                <!-- Items will be injected here -->
+                                <p class="px-4 py-3 text-sm text-gray-500 dark:text-gray-400 text-center">No
+                                    notifications</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <a href="/experience/new"
+                        class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors">
+                        <svg class="h-4 w-4 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                        </svg>
+                        Share Experience
+                    </a>
+
+                    <!-- Profile Dropdown -->
+                    <div class="ml-3 relative group">
+                        <button type="button"
+                            class="bg-white rounded-full flex text-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
+                            id="user-menu-button">
+                            <span class="sr-only">Open user menu</span>
+                            <div
+                                class="h-8 w-8 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 font-bold border border-primary-200">
+                                <span id="nav-user-initial">U</span>
+                            </div>
+                        </button>
+
+                        <!-- Dropdown menu -->
+                        <div id="user-menu-dropdown"
+                            class="origin-top-right absolute right-0 mt-2 w-48 rounded-md shadow-lg py-1 bg-white dark:bg-zinc-800 ring-1 ring-black ring-opacity-5 focus:outline-none hidden"
+                            role="menu">
+                            <a href="#" id="nav-profile-link"
+                                class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-zinc-700">Your
+                                Profile</a>
+                            <a href="/saved"
+                                class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-zinc-700">Saved
+                                Experiences</a>
+                            <a href="/my-experiences"
+                                class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-zinc-700">My
+                                Experiences</a>
+                            <a href="#" id="btn-logout"
+                                class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-zinc-700">Sign
+                                out</a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="guest-only flex items-center space-x-4">
+                    <a href="/login" class="text-gray-500 hover:text-gray-900 text-sm font-medium">Sign in</a>
+                    <a href="/register"
+                        class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 shadow-sm transition-colors">
+                        Get Started
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- NEW Mobile Header (Visible on mobile only) -->
+        <div id="mobile-inbox-header" class="sm:hidden flex items-center justify-between h-16">
+            <!-- Back Button -->
+            <a href="/feed" class="p-2 -ml-2 text-gray-600 focus:outline-none">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M10 19l-7-7m0 0l7-7m-7 7h18"></path>
+                </svg>
+            </a>
+            <!-- Centered Title -->
+            <h1 class="text-xl font-bold text-gray-900 dark:text-gray-100">Messages</h1>
+            <!-- Spacer to balance layout -->
+            <div class="w-10"></div>
+        </div>
+    </div>
+</nav>
+{% endblock %}
+
+{% block head %}
+<style>
+    @media (max-width: 640px) {
+        footer {
+            display: none !important;
+        }
+
+        /* Lock viewport to prevent whole-page scrolling/bouncing */
+        html,
+        body {
+            overflow: hidden;
+            height: 100%;
+            position: fixed;
+            width: 100%;
+        }
+
+        /* Fix for bottom gap in mobile version */
+        #chat-input-area {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 10;
+        }
+
+        #messages-container {
+            padding-bottom: 64px;
+            /* Adjust for the height of the input area */
+        }
+    }
+</style>
+{% endblock %}
+
+{% block title %}Messages - Interfyx{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto sm:py-6 sm:px-6 lg:px-8 h-[calc(100dvh-64px)] sm:h-[calc(100vh-140px)] overflow-hidden">
+    <div class="h-full sm:px-0 flex sm:flex-row flex-col sm:gap-4">
+
+        <!-- Sidebar: Conversations -->
+        <div id="chat-sidebar"
+            class="w-full sm:w-1/3 bg-white dark:bg-zinc-900 sm:rounded-lg sm:shadow sm:border sm:border-gray-200 dark:sm:border-zinc-700 flex flex-col h-full transition-colors">
+            <div class="p-4 border-b border-gray-200 dark:border-zinc-700">
+                <h2 class="text-lg font-medium text-gray-900 dark:text-gray-100 hidden sm:block">Messages</h2>
+                <div class="mt-4 flex space-x-2">
+                    <button id="tab-chats"
+                        class="flex-1 py-2 text-sm font-medium text-primary-600 border-b-2 border-primary-600 text-center flex items-center justify-center gap-2">
+                        Chats
+                        <span id="badge-chats"
+                            class="bg-primary-100 text-primary-800 text-xs font-semibold px-2 py-0.5 rounded-full hidden">0</span>
+                    </button>
+                    <button id="tab-requests"
+                        class="flex-1 py-2 text-sm font-medium text-gray-500 border-b-2 border-transparent hover:text-gray-700 hover:border-gray-300 text-center flex items-center justify-center gap-2">
+                        Requests
+                        <span id="badge-requests"
+                            class="bg-gray-100 text-gray-800 text-xs font-semibold px-2 py-0.5 rounded-full hidden">0</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- List Containers -->
+            <div id="chats-list" class="flex-1 overflow-y-auto p-2 space-y-1">
+                <!-- Chat items -->
+            </div>
+            <div id="requests-list" class="hidden flex-1 overflow-y-auto p-2 space-y-1">
+                <!-- Request items -->
+            </div>
+        </div>
+
+        <!-- Chat Area -->
+        <div id="chat-area"
+            class="hidden sm:flex w-full sm:w-2/3 bg-white dark:bg-zinc-900 rounded-lg shadow border border-gray-200 dark:border-zinc-700 flex-col h-full relative transition-colors">
+            <!-- Header -->
+            <div id="chat-header"
+                class="p-4 border-b border-gray-200 dark:border-zinc-700 flex justify-between items-center hidden">
+                <div class="flex items-center">
+                    <!-- Back Button (Mobile Only) -->
+                    <button onclick="closeChat()" class="mr-3 sm:hidden text-gray-500 hover:text-gray-700">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                        </svg>
+                    </button>
+
+                    <div
+                        class="h-10 w-10 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 font-bold">
+                        <span id="chat-user-initial">U</span>
+                    </div>
+                    <div class="ml-3">
+                        <p id="chat-user-name" class="text-sm font-medium text-gray-900 dark:text-gray-100">User Name
+                        </p>
+                        <p id="chat-user-branch" class="text-xs text-gray-500">Branch</p>
+                    </div>
+                </div>
+                <div class="relative inline-block text-left">
+                    <button onclick="toggleChatMenu()" id="chat-menu-btn" type="button"
+                        class="p-2 rounded-full hover:bg-gray-100 text-gray-500 focus:outline-none">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" />
+                        </svg>
+                    </button>
+                    <!-- Dropdown -->
+                    <div id="chat-menu-dropdown"
+                        class="origin-top-right absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-white dark:bg-zinc-800 ring-1 ring-black ring-opacity-5 focus:outline-none hidden z-10">
+                        <div class="py-1">
+                            <button onclick="toggleMute()" id="btn-mute-text"
+                                class="w-full text-left px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-zinc-700 block">
+                                Mute Notifications
+                            </button>
+                            <button onclick="confirmUnfriend()"
+                                class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-gray-100 dark:hover:bg-zinc-700 block">
+                                Unfriend
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Messages List -->
+            <div id="messages-container"
+                class="flex-1 overflow-y-auto p-4 space-y-4 bg-gray-50 dark:bg-zinc-950 hidden">
+                <!-- Messages bubbles -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="chat-empty-state"
+                class="absolute inset-0 flex flex-col items-center justify-center text-center p-8 bg-gray-50 dark:bg-zinc-950">
+                <svg class="h-16 w-16 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                </svg>
+                <h3 class="mt-2 text-sm font-medium text-gray-900 dark:text-gray-100">No chat selected</h3>
+                <p class="mt-1 text-sm text-gray-500">Select a conversation or check requests.</p>
+            </div>
+
+            <!-- Input Area -->
+            <div id="chat-input-area"
+                class="p-4 bg-white dark:bg-zinc-900 border-t border-gray-200 dark:border-zinc-700 hidden mb-0 sm:mb-0">
+                <form id="message-form" class="flex gap-2">
+                    <input type="text" id="message-input" autocomplete="off"
+                        class="flex-1 focus:ring-primary-500 focus:border-primary-500 block w-full rounded-md sm:text-sm border-gray-300 dark:border-zinc-600 dark:bg-zinc-800 dark:text-gray-100"
+                        placeholder="Type a message...">
+                    <button type="submit"
+                        class="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                        Send
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+
+<!-- Report Modal -->
+<div id="report-modal" class="fixed z-20 inset-0 overflow-y-auto hidden" aria-labelledby="modal-title" role="dialog"
+    aria-modal="true">
+    <div class="flex items-end justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+        <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" aria-hidden="true"
+            onclick="closeReportModal()"></div>
+        <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+        <div
+            class="inline-block align-bottom bg-white dark:bg-zinc-900 rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-lg sm:w-full">
+            <div class="bg-white dark:bg-zinc-900 px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
+                <div class="sm:flex sm:items-start">
+                    <div
+                        class="mx-auto flex-shrink-0 flex items-center justify-center h-12 w-12 rounded-full bg-red-100 sm:mx-0 sm:h-10 sm:w-10">
+                        <svg class="h-6 w-6 text-red-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                        </svg>
+                    </div>
+                    <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left w-full">
+                        <h3 class="text-lg leading-6 font-medium text-gray-900 dark:text-gray-100" id="modal-title">
+                            Report Content</h3>
+                        <div class="mt-2">
+                            <p class="text-sm text-gray-500 mb-4">Why are you reporting this?</p>
+                            <textarea id="report-reason" rows="3"
+                                class="shadow-sm focus:ring-red-500 focus:border-red-500 mt-1 block w-full sm:text-sm border border-gray-300 dark:border-zinc-600 dark:bg-zinc-800 dark:text-gray-100 rounded-md"
+                                placeholder="Please provide a reason..."></textarea>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-gray-50 dark:bg-zinc-800 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
+                <button type="button" onclick="submitReport()"
+                    class="w-full inline-flex justify-center rounded-md border border-transparent shadow-sm px-4 py-2 bg-red-600 text-base font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-red-500 sm:ml-3 sm:w-auto sm:text-sm">
+                    Report
+                </button>
+                <button type="button" onclick="closeReportModal()"
+                    class="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 dark:border-zinc-600 shadow-sm px-4 py-2 bg-white dark:bg-zinc-700 text-base font-medium text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-zinc-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm">
+                    Cancel
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        Auth.requireAuth();
+        const currentUser = JSON.parse(localStorage.getItem('user_info') || '{}');
+
+        let activeUserId = null;
+        let pollingInterval = null;
+
+        // Utility: Convert URLs in text to clickable links
+        const linkifyText = (text) => {
+            if (!text) return '';
+            // Escape HTML first to prevent XSS
+            const escaped = text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            // URL regex pattern
+            const urlPattern = /(https?:\/\/[^\s<]+)/g;
+            return escaped.replace(urlPattern, '<a href="$1" target="_blank" rel="noopener noreferrer" class="underline hover:opacity-80">$1</a>');
+        };
+
+        // Tabs
+        const tabChats = document.getElementById('tab-chats');
+        const tabRequests = document.getElementById('tab-requests');
+        const listChats = document.getElementById('chats-list');
+        const listRequests = document.getElementById('requests-list');
+
+        tabChats.onclick = () => { switchTab('chats'); };
+        tabRequests.onclick = () => { switchTab('requests'); };
+
+        const switchTab = (tab) => {
+            if (tab === 'chats') {
+                tabChats.classList.add('text-primary-600', 'border-primary-600');
+                tabChats.classList.remove('text-gray-500', 'border-transparent');
+                tabRequests.classList.remove('text-primary-600', 'border-primary-600');
+                tabRequests.classList.add('text-gray-500', 'border-transparent');
+                listChats.classList.remove('hidden');
+                listRequests.classList.add('hidden');
+                refreshConversations();
+            } else {
+                tabRequests.classList.add('text-primary-600', 'border-primary-600');
+                tabRequests.classList.remove('text-gray-500', 'border-transparent');
+                tabChats.classList.remove('text-primary-600', 'border-primary-600');
+                tabChats.classList.add('text-gray-500', 'border-transparent');
+                listRequests.classList.remove('hidden');
+                listChats.classList.add('hidden');
+                refreshRequests();
+            }
+        };
+
+        // Fetch Conversations
+        const refreshConversations = async () => {
+            try {
+                const res = await fetch('/api/chat/conversations', { headers: Auth.getHeaders() });
+                if (res.ok) {
+                    const data = await res.json();
+                    conversationsData = data;
+                    renderConversations(data);
+
+                    // If active chat exists, update mute label
+                    if (activeUserId) {
+                        updateMenuState();
+                    }
+                }
+            } catch (e) { console.error(e); }
+        };
+
+        const renderConversations = (list) => {
+            // Update Tab Count
+            const totalUnread = list.filter(c => (c.unread_count || 0) > 0).length;
+            const badgeChats = document.getElementById('badge-chats');
+            if (totalUnread > 0) {
+                badgeChats.textContent = totalUnread;
+                badgeChats.classList.remove('hidden');
+            } else {
+                badgeChats.classList.add('hidden');
+            }
+
+            const existingIds = new Set();
+
+            list.forEach((c, index) => {
+                existingIds.add(c.user_id);
+                const itemId = `chat-item-${c.user_id}`;
+                let el = document.getElementById(itemId);
+                const isMe = activeUserId === c.user_id;
+
+                if (!el) {
+                    el = document.createElement('div');
+                    el.id = itemId;
+                    el.onclick = () => openChat(c.user_id, c.user_name, c.user_branch);
+                    // Insert at correct position
+                    if (index < listChats.children.length) {
+                        listChats.insertBefore(el, listChats.children[index]);
+                    } else {
+                        listChats.appendChild(el);
+                    }
+                } else {
+                    // Reorder if needed
+                    if (listChats.children[index] !== el) {
+                        listChats.insertBefore(el, listChats.children[index]);
+                    }
+                }
+
+                // Update styling
+                el.className = `p-3 rounded-md cursor-pointer hover:bg-gray-50 dark:hover:bg-zinc-800 flex items-center gap-3 ${isMe ? 'bg-blue-50 dark:bg-zinc-800' : ''}`;
+
+                // Update Content (Re-render inner HTML to ensure latest data)
+                el.innerHTML = `
+                    <div class="h-10 w-10 rounded-full bg-gray-200 flex items-center justify-center text-gray-600 font-bold flex-shrink-0">
+                        ${c.user_name.charAt(0)}
+                    </div>
+                    <div class="flex-1 min-w-0">
+                        <div class="flex justify-between items-baseline mb-1">
+                            <h4 class="text-sm font-medium text-gray-900 dark:text-gray-100 truncate">${c.user_name}</h4>
+                            ${c.unread_count > 0 ? `<span class="bg-primary-600 text-white text-xs px-1.5 py-0.5 rounded-full">${c.unread_count}</span>` : ''}
+                        </div>
+                        <p class="text-xs text-gray-500 truncate">${c.last_message || 'Start chatting...'}</p>
+                    </div>
+                `;
+            });
+
+            // Remove items no longer in list
+            Array.from(listChats.children).forEach(child => {
+                if (child.id.startsWith('chat-item-')) {
+                    const uid = child.id.replace('chat-item-', '');
+                    if (!existingIds.has(uid)) {
+                        child.remove();
+                    }
+                }
+            });
+        };
+
+        const updateMenuState = () => {
+            const chat = conversationsData.find(c => c.user_id === activeUserId);
+            if (chat) {
+                const btn = document.getElementById('btn-mute-text');
+                if (btn) btn.textContent = chat.is_muted ? 'Unmute Notifications' : 'Mute Notifications';
+            }
+        };
+
+        // Fetch Requests
+        const refreshRequests = async () => {
+            try {
+                const res = await fetch('/api/chat/requests?status_filter=pending', { headers: Auth.getHeaders() });
+                if (res.ok) {
+                    const data = await res.json();
+                    renderRequests(data);
+                }
+            } catch (e) { console.error(e); }
+        };
+
+        const renderRequests = (list) => {
+            // Update Tab Count
+            const badgeReq = document.getElementById('badge-requests');
+            if (list.length > 0) {
+                badgeReq.textContent = list.length;
+                badgeReq.classList.remove('hidden');
+            } else {
+                badgeReq.classList.add('hidden');
+            }
+
+            listRequests.innerHTML = '';
+            if (list.length === 0) listRequests.innerHTML = '<p class="text-xs text-gray-500 text-center mt-4">No pending requests</p>';
+
+            list.forEach(req => {
+                const el = document.createElement('div');
+                el.className = 'p-3 border border-gray-100 dark:border-zinc-700 rounded-md bg-gray-50 dark:bg-zinc-800 mb-2';
+                el.innerHTML = `
+                    <p class="text-sm font-medium text-gray-900 dark:text-gray-100">${req.sender_name}</p>
+                    ${req.last_message ? `<p class="text-xs text-gray-500 mt-1 truncate">"${req.last_message}"</p>` : ''}
+                    <div class="mt-2 flex gap-2">
+                        <button class="flex-1 bg-primary-600 text-white text-xs py-1.5 rounded hover:bg-primary-700 btn-accept" data-id="${req.id}">Accept</button>
+                        <button class="flex-1 bg-white dark:bg-zinc-700 border border-gray-300 dark:border-zinc-600 text-gray-700 dark:text-gray-300 text-xs py-1.5 rounded hover:bg-gray-50 dark:hover:bg-zinc-600 btn-reject" data-id="${req.id}">Reject</button>
+                    </div>
+                `;
+
+                el.querySelector('.btn-accept').onclick = () => handleRequest(req.id, 'accepted');
+                el.querySelector('.btn-reject').onclick = () => handleRequest(req.id, 'rejected');
+
+                listRequests.appendChild(el);
+            });
+        };
+
+        const handleRequest = async (id, status) => {
+            try {
+                const res = await fetch(`/api/chat/requests/${id}`, {
+                    method: 'PUT',
+                    headers: Auth.getHeaders(),
+                    body: JSON.stringify({ status })
+                });
+                if (res.ok) {
+                    UI.showToast(`Request ${status}`, 'success');
+                    refreshRequests();
+                }
+            } catch (e) { UI.showToast('Error updating request', 'error'); }
+        };
+
+        // Open Chat
+        const openChat = (userId, name, branch) => {
+            activeUserId = userId;
+
+            // Update UI
+            document.getElementById('chat-empty-state').classList.add('hidden');
+            document.getElementById('chat-header').classList.remove('hidden');
+            document.getElementById('messages-container').classList.remove('hidden');
+            document.getElementById('chat-input-area').classList.remove('hidden');
+
+            // Mobile: Show chat area, hide sidebar
+            const chatArea = document.getElementById('chat-area');
+            const chatSidebar = document.getElementById('chat-sidebar');
+            if (window.innerWidth < 640) {
+                chatArea.classList.remove('hidden');
+                chatArea.classList.add('flex');
+                chatSidebar.classList.add('hidden');
+
+                // Hide main mobile header
+                const mobileHeader = document.getElementById('mobile-inbox-header');
+                if (mobileHeader) mobileHeader.classList.add('hidden');
+            } else {
+                // Desktop: Ensure both visible (handled by classes, but good to be safe)
+                // Actually desktop has hidden sm:flex on chat area, so removing hidden makes it flex.
+                chatArea.classList.remove('hidden');
+                chatArea.classList.add('flex');
+            }
+
+            document.getElementById('chat-user-name').textContent = name;
+            document.getElementById('chat-user-branch').textContent = branch;
+            document.getElementById('chat-user-initial').textContent = name.charAt(0);
+
+            // Highlight active chat
+            refreshConversations(); // to update active class
+
+            // Initial fetch
+            fetchMessages();
+
+            // Start polling
+            if (pollingInterval) clearInterval(pollingInterval);
+            pollingInterval = setInterval(fetchMessages, 3000);
+        };
+
+        // Close Chat (Mobile Back)
+        window.closeChat = () => {
+            const chatArea = document.getElementById('chat-area');
+            const chatSidebar = document.getElementById('chat-sidebar');
+
+            chatArea.classList.add('hidden');
+            chatArea.classList.remove('flex');
+            chatSidebar.classList.remove('hidden');
+
+            // Show main mobile header
+            const mobileHeader = document.getElementById('mobile-inbox-header');
+            if (mobileHeader) mobileHeader.classList.remove('hidden');
+
+            // Optional: clear active user to stop polling? 
+            // activeUserId = null;  // Maybe keep it so if they go back it loads faster? 
+            // Let's keep polling for now or stop it? Standard is maybe stop polling if not visible.
+            // For simplicity, let's leave it.
+        };
+
+        // Fetch Messages
+        const fetchMessages = async () => {
+            if (!activeUserId) return;
+
+            try {
+                const res = await fetch(`/api/chat/messages/${activeUserId}`, { headers: Auth.getHeaders() });
+                if (res.ok) {
+                    const msgs = await res.json();
+                    renderMessages(msgs);
+                }
+            } catch (e) { console.error(e); }
+        };
+
+        const renderMessages = (msgs) => {
+            const container = document.getElementById('messages-container');
+            // Basic diffing to avoid full redraw blinking could be better, but simple innerHTML for MVP
+            // Actually, innerHTML resets scroll position. Let's do a smarter append or just rewrite for MVP simplicity first.
+            // To keep scroll position:
+            const prevScrollHeight = container.scrollHeight;
+            const isScrolledToBottom = container.scrollHeight - container.clientHeight <= container.scrollTop + 10;
+
+            container.innerHTML = '';
+
+            if (msgs.length === 0) {
+                container.innerHTML = '<p class="text-xs text-center text-gray-400 mt-4">No messages yet. Say hi!</p>';
+                return;
+            }
+
+            let lastDate = null;
+
+            msgs.forEach(m => {
+                const isMe = m.sender_id === currentUser.id;
+
+                // Date separator logic can be added here
+
+                const div = document.createElement('div');
+                div.className = `flex w-full mb-2 ${isMe ? 'justify-end' : 'justify-start'}`;
+
+                div.innerHTML = `
+                    <div class="max-w-[70%] group relative">
+                        <div class="rounded-lg px-4 py-2 text-sm ${isMe ? 'bg-primary-600 text-white rounded-br-none' : 'bg-white dark:bg-zinc-800 border border-gray-200 dark:border-zinc-700 text-gray-800 dark:text-gray-100 rounded-bl-none'}">
+                            <p class="whitespace-pre-wrap break-words">${linkifyText(m.content)}</p>
+                            <p class="text-[10px] mt-1 opacity-70 text-right">
+                               ${UI.formatTime(m.created_at)}
+                            </p>
+                        </div>
+                        ${!isMe ? `
+                        <button onclick="openReportModal('message', '${m.id}')" class="absolute -right-8 top-1/2 transform -translate-y-1/2 opacity-0 group-hover:opacity-100 text-xs text-gray-400 hover:text-red-500 p-1" title="Report">
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21v-8a2 2 0 01-2-2h.099c.512-1 0-2 .099-2h9.588a2 2 0 012 1.732v4.536a2 2 0 01-2 1.732H6.94a2 2 0 00-1.8.9L3 21z" /> <!-- Flag icon approximation -->
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 21v-8a2 2 0 012-2h10a2 2 0 012 2v8" /> 
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 21v-8" />
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3v18" />
+                                <path d="M4 4h12l-2 5 2 5H4V4z" />
+                            </svg>
+                        </button>
+                        ` : ''}
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+
+            // Auto scroll to bottom on first load or if already at bottom
+            // Simple check: if content changed significantly?
+            // For MVP polling: just scroll to bottom if we were close to bottom
+            if (isScrolledToBottom) {
+                container.scrollTop = container.scrollHeight;
+            }
+        };
+
+        // Send Message
+        document.getElementById('message-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const input = document.getElementById('message-input');
+            const content = input.value.trim();
+
+            if (!content || !activeUserId) return;
+
+            input.value = '';
+
+            try {
+                const res = await fetch(`/api/chat/messages/${activeUserId}`, {
+                    method: 'POST',
+                    headers: Auth.getHeaders(),
+                    body: JSON.stringify({ content })
+                });
+
+                if (res.ok) {
+                    fetchMessages(); // Update immediately
+                    refreshConversations(); // Update side list (last message)
+                }
+            } catch (e) { UI.showToast('Failed to send', 'error'); }
+        });
+
+        // Initial load
+        refreshConversations().then(() => {
+            const urlParams = new URLSearchParams(window.location.search);
+            const targetUserId = urlParams.get('user');
+            if (targetUserId) {
+                // We rely on conversationsData being populated
+                const target = conversationsData.find(c => c.user_id === targetUserId);
+                if (target) {
+                    openChat(target.user_id, target.user_name, target.user_branch);
+                    // Optional: Clean URL
+                    window.history.replaceState({}, document.title, window.location.pathname);
+                }
+            }
+        });
+
+        // Always fetch requests on load to update the badge
+        refreshRequests();
+
+        // Polling for conversation list updates (every 5 seconds)
+        // Also poll requests to keep badge updated
+        setInterval(() => {
+            // Poll active tab data
+            if (!listChats.classList.contains('hidden')) {
+                refreshConversations();
+            } else {
+                refreshRequests();
+            }
+
+            // Periodically check the other one too?
+            // For now, let's just fetch both if possible, or alternate.
+            // Simple: Just fetch both. It's not that heavy.
+            if (!listChats.classList.contains('hidden')) {
+                // If viewing chats, also peek requests for badge?
+                refreshRequests();
+            } else {
+                // If viewing requests, also peek chats for badge?
+                refreshConversations();
+            }
+        }, 5000);
+
+        // Report Logic
+        let reportTarget = null;
+        let reportId = null;
+
+        window.openReportModal = (type, id) => {
+            reportTarget = type;
+            reportId = id;
+            document.getElementById('report-reason').value = '';
+            document.getElementById('report-modal').classList.remove('hidden');
+        };
+
+        window.closeReportModal = () => {
+            document.getElementById('report-modal').classList.add('hidden');
+            reportTarget = null;
+            reportId = null;
+        };
+
+        window.submitReport = async () => {
+            const reason = document.getElementById('report-reason').value.trim();
+            if (reason.length < 10) {
+                UI.showToast('Reason must be at least 10 characters', 'error');
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/reports', {
+                    method: 'POST',
+                    headers: Auth.getHeaders(),
+                    body: JSON.stringify({
+                        target_type: reportTarget,
+                        target_id: reportId,
+                        reason: reason
+                    })
+                });
+
+                if (res.ok) {
+                    UI.showToast('Report submitted successfully', 'success');
+                    closeReportModal();
+                } else {
+                    const err = await res.json();
+                    UI.showToast(err.detail || 'Failed to report', 'error');
+                }
+            } catch (e) {
+                UI.showToast('Network error', 'error');
+            }
+        };
+
+        // Menu Logic
+        let conversationsData = [];
+        const menuDropdown = document.getElementById('chat-menu-dropdown');
+
+        window.toggleChatMenu = () => {
+            menuDropdown.classList.toggle('hidden');
+        };
+
+        // Close menu on outside click
+        document.addEventListener('click', (e) => {
+            const btn = document.getElementById('chat-menu-btn');
+            if (menuDropdown && !menuDropdown.contains(e.target) && !btn.contains(e.target)) {
+                menuDropdown.classList.add('hidden');
+            }
+        });
+
+        window.toggleMute = async () => {
+            if (!activeUserId) return;
+            const chat = conversationsData.find(c => c.user_id === activeUserId);
+            const isMuted = chat ? chat.is_muted : false;
+
+            try {
+                let res;
+                if (isMuted) {
+                    // Currently Muted -> UNMUTE (Delete the block record)
+                    res = await fetch(`/api/chat/block/${activeUserId}`, {
+                        method: 'DELETE',
+                        headers: Auth.getHeaders()
+                    });
+                } else {
+                    // Currently Unmuted -> MUTE (Create/Update block record with is_muted=True)
+                    const payload = { is_muted: true };
+                    res = await fetch(`/api/chat/block/${activeUserId}`, {
+                        method: 'POST',
+                        headers: Auth.getHeaders(),
+                        body: JSON.stringify(payload)
+                    });
+                }
+
+                if (res.ok) {
+                    UI.showToast(isMuted ? 'Notifications unmuted' : 'Notifications muted', 'success');
+                    refreshConversations();
+                    menuDropdown.classList.add('hidden');
+                }
+            } catch (e) {
+                console.error(e);
+                UI.showToast('Failed to update settings', 'error');
+            }
+        };
+
+        window.confirmUnfriend = async () => {
+            if (!activeUserId) return;
+            if (!confirm('Are you sure you want to unfriend this user? Chat history will be preserved but you will need to send a new request to chat again.')) return;
+
+            try {
+                const res = await fetch(`/api/chat/unfriend/${activeUserId}`, {
+                    method: 'POST',
+                    headers: Auth.getHeaders()
+                });
+
+                if (res.ok) {
+                    UI.showToast('Unfriended successfully', 'success');
+                    window.location.reload();
+                }
+            } catch (e) { UI.showToast('Failed to unfriend', 'error'); }
+        };
+
+    });
+</script>
+{% endblock %}

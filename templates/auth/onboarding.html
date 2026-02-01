@@ -1,0 +1,167 @@
+{% extends "base.html" %}
+
+{% block title %}Complete Profile - Interfyx{% endblock %}
+
+{% block content %}
+<div
+    class="min-h-screen flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 bg-gray-50 dark:bg-zinc-950 transition-colors">
+    <div class="sm:mx-auto sm:w-full sm:max-w-md">
+        <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900 dark:text-gray-100">
+            One Last Step!
+        </h2>
+        <p class="mt-2 text-center text-sm text-gray-600">
+            Please complete your profile to continue.
+        </p>
+    </div>
+
+    <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
+        <div
+            class="bg-white dark:bg-zinc-900 py-8 px-4 shadow sm:rounded-lg sm:px-10 border border-gray-100 dark:border-zinc-700 transition-colors">
+            <form id="onboarding-form" class="space-y-6">
+                <!-- Name -->
+                <div>
+                    <label for="name" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Full
+                        Name</label>
+                    <div class="mt-1">
+                        <input id="name" name="name" type="text" required
+                            class="appearance-none block w-full px-3 py-2 border border-gray-300 dark:border-zinc-600 dark:bg-zinc-800 dark:text-gray-100 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                    </div>
+                </div>
+
+                <div>
+                    <label for="branch" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Branch /
+                        Major</label>
+                    <div class="mt-1">
+                        <select id="branch" name="branch" required
+                            class="block w-full px-3 py-2 border border-gray-300 dark:border-zinc-600 dark:bg-zinc-800 dark:text-gray-100 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                            <option value="">Select your branch</option>
+                            <option value="Information Technology (IT)">Information Technology (IT)</option>
+                            <option value="Computer Science (CSE)">Computer Science (CSE)</option>
+                            <option value="CSM">CSM</option>
+                            <option value="CSD">CSD</option>
+                            <option value="IOT">IOT</option>
+                            <option value="ECE">ECE</option>
+                            <option value="EEE">EEE</option>
+                            <option value="Mechanical (MECH)">Mechanical (MECH)</option>
+                            <option value="Civil">Civil</option>
+                            <option value="Chemical">Chemical</option>
+                            <option value="Others">Others</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Roll Number -->
+                <div>
+                    <label for="roll_number" class="block text-sm font-medium text-gray-700 dark:text-gray-300">College
+                        Roll No</label>
+                    <div class="mt-1">
+                        <input id="roll_number" name="roll_number" type="text" required
+                            class="appearance-none block w-full px-3 py-2 border border-gray-300 dark:border-zinc-600 dark:bg-zinc-800 dark:text-gray-100 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
+                            placeholder="e.g. Y23IT132">
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                            This will be used only for verification and moderation. It will never be shown publicly.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Batch Year -->
+                <div>
+                    <label for="batch_year" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Batch
+                        (Graduation
+                        Year)</label>
+                    <div class="mt-1">
+                        <input id="batch_year" name="batch_year" type="number" min="2020" max="2030" required
+                            class="appearance-none block w-full px-3 py-2 border border-gray-300 dark:border-zinc-600 dark:bg-zinc-800 dark:text-gray-100 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
+                            placeholder="e.g. 2026">
+                    </div>
+                </div>
+
+                <!-- Role -->
+                <div>
+                    <label for="role" class="block text-sm font-medium text-gray-700 dark:text-gray-300">Current
+                        Role</label>
+                    <div class="mt-1">
+                        <select id="role" name="role" required
+                            class="block w-full px-3 py-2 border border-gray-300 dark:border-zinc-600 dark:bg-zinc-800 dark:text-gray-100 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                            <option value="">Select your year</option>
+                            <option value="1st_year">1st Year Student</option>
+                            <option value="2nd_year">2nd Year Student</option>
+                            <option value="3rd_year">3rd Year Student</option>
+                            <option value="4th_year">Final Year Student</option>
+                            <option value="alumni">Alumni</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <button type="submit"
+                        class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors">
+                        Complete Setup
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // Enforce auth
+        Auth.requireAuth();
+
+        const form = document.getElementById('onboarding-form');
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const formData = {
+                name: document.getElementById('name').value,
+                branch: document.getElementById('branch').value,
+                roll_number: document.getElementById('roll_number').value,
+                batch_year: parseInt(document.getElementById('batch_year').value),
+                role: document.getElementById('role').value
+            };
+
+            const btn = form.querySelector('button[type="submit"]');
+            btn.disabled = true;
+            btn.textContent = 'Saving...';
+
+            try {
+                const response = await fetch('/api/auth/onboarding', {
+                    method: 'POST',
+                    headers: Auth.getHeaders(),
+                    body: JSON.stringify(formData)
+                });
+
+                if (response.ok) {
+                    // Update cached user info
+                    await Auth.fetchProfile();
+
+                    UI.showToast('Profile setup complete!', 'success');
+
+                    setTimeout(() => {
+                        window.location.href = '/feed';
+                    }, 1000);
+                } else {
+                    const data = await response.json();
+                    UI.showToast(data.detail || 'Failed to update profile', 'error');
+                    btn.disabled = false;
+                    btn.textContent = 'Complete Setup';
+                }
+            } catch (error) {
+                console.error(error);
+                UI.showToast('Network error', 'error');
+                btn.disabled = false;
+                btn.textContent = 'Complete Setup';
+            }
+        });
+    });
+</script>
+{% endblock %}
+
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- ...existing code... -->
+</head>

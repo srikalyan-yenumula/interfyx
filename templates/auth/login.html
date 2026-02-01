@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+
+{% block title %}Login - Interfyx{% endblock %}
+
+{% block navbar %}
+<!-- Minimal Navbar: Only Brand -->
+<nav class="bg-transparent absolute top-0 w-full z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-center h-20 items-center">
+            <span class="text-4xl">🎓</span>
+            <span class="font-bold text-3xl text-gray-900 dark:text-gray-100 tracking-tight ml-2">Inter<span
+                    class="text-primary-600">fyx</span></span>
+        </div>
+    </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div
+    class="min-h-screen flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 bg-gray-50 dark:bg-zinc-950 transition-colors">
+    <div class="sm:mx-auto sm:w-full sm:max-w-md">
+        <h2 class="mt-6 text-center text-xl font-medium text-gray-900 dark:text-gray-100">
+            Sign in to your account
+        </h2>
+    </div>
+
+    <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
+        <div class="bg-white dark:bg-zinc-900 py-8 px-4 shadow sm:rounded-lg sm:px-10 transition-colors">
+            <!-- Step 1: Email Form -->
+            <form id="login-form" class="space-y-6">
+                <div>
+                    <label for="email" class="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        College Email
+                    </label>
+                    <div class="mt-1">
+                        <input id="email" name="email" type="email" autocomplete="email" required
+                            placeholder="student@college.edu"
+                            class="appearance-none block w-full px-3 py-2 border border-gray-300 dark:border-zinc-600 dark:bg-zinc-800 dark:text-gray-100 rounded-md shadow-sm placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
+                    </div>
+                    <p class="mt-2 text-xs text-gray-500">We'll send a secure code to your email.</p>
+                </div>
+
+                <div>
+                    <button type="submit"
+                        class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors">
+                        Send OTP
+                    </button>
+                </div>
+            </form>
+
+            <!-- Step 2: OTP Form (Hidden initially) -->
+            <form id="otp-form" class="space-y-6 hidden">
+                <div class="text-center mb-4">
+                    <p class="text-sm text-gray-600 dark:text-gray-400">We sent a code to <span id="display-email"
+                            class="font-medium text-gray-900 dark:text-gray-100"></span></p>
+                </div>
+
+                <div>
+                    <label for="otp" class="block text-sm font-medium text-gray-700 dark:text-gray-300">
+                        Enter OTP Code
+                    </label>
+                    <div class="mt-1">
+                        <input id="otp" name="otp" type="text" required maxlength="6" placeholder="123456"
+                            class="text-center text-xl tracking-widest appearance-none block w-full px-3 py-2 border border-gray-300 dark:border-zinc-600 dark:bg-zinc-800 dark:text-gray-100 rounded-md shadow-sm placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-primary-500 focus:border-primary-500">
+                    </div>
+                </div>
+
+                <div>
+                    <button type="submit"
+                        class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors">
+                        Verify & Login
+                    </button>
+                </div>
+
+                <div class="text-center mt-4">
+                    <button type="button" id="back-to-email" class="text-sm text-primary-600 hover:text-primary-500">
+                        Use a different email
+                    </button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        Auth.redirectIfAuthenticated();
+
+        const loginForm = document.getElementById('login-form');
+        const otpForm = document.getElementById('otp-form');
+        const backBtn = document.getElementById('back-to-email');
+        let currentEmail = '';
+
+        // Handle Email Submit (Request OTP)
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const emailInput = document.getElementById('email');
+            const submitBtn = loginForm.querySelector('button[type="submit"]');
+
+            currentEmail = emailInput.value.trim();
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Sending...';
+
+            try {
+                const response = await fetch('/api/auth/request-login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: currentEmail })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    UI.showToast('OTP sent successfully! Please check your email.', 'success');
+
+                    // Switch to OTP form
+                    loginForm.classList.add('hidden');
+                    otpForm.classList.remove('hidden');
+                    document.getElementById('display-email').textContent = currentEmail;
+                    document.getElementById('otp').focus();
+                } else {
+                    UI.showToast(data.detail || 'Failed to send OTP', 'error');
+                }
+            } catch (error) {
+                console.error(error);
+                UI.showToast('Network error. Please try again.', 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Send OTP';
+            }
+        });
+
+        // Handle OTP Submit (Verify)
+        otpForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const otpInput = document.getElementById('otp');
+            const submitBtn = otpForm.querySelector('button[type="submit"]');
+
+            const otp = otpInput.value.trim();
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Verifying...';
+
+            try {
+                const response = await fetch('/api/auth/verify-otp', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email: currentEmail, otp: otp })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Save token
+                    Auth.setToken(data.access_token);
+
+                    // Fetch profile to store user info
+                    await Auth.fetchProfile();
+
+                    UI.showToast('Login successful!', 'success');
+
+                    // Redirect based on onboarding status
+                    if (data.requires_onboarding) {
+                        window.location.href = '/onboarding';
+                    } else {
+                        window.location.href = '/feed';
+                    }
+                } else {
+                    UI.showToast(data.detail || 'Invalid OTP', 'error');
+                    submitBtn.disabled = false;
+                    submitBtn.textContent = 'Verify & Login';
+                }
+            } catch (error) {
+                console.error(error);
+                UI.showToast('Network error', 'error');
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Verify & Login';
+            }
+        });
+
+        // Back to email
+        backBtn.addEventListener('click', () => {
+            otpForm.classList.add('hidden');
+            loginForm.classList.remove('hidden');
+            document.getElementById('email').focus();
+        });
+    });
+</script>
+{% endblock %}
+
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- ...existing code... -->
+</head>

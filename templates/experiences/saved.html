@@ -1,0 +1,212 @@
+{% extends "base.html" %}
+
+{% block title %}Saved Experiences - Interfyx{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+
+    <!-- Header -->
+    <div class="mb-8">
+        <div class="flex items-center gap-3 mb-2">
+            <a href="/profile"
+                class="text-sm text-gray-500 hover:text-gray-900 dark:hover:text-gray-300 inline-flex items-center">
+                <svg class="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+                </svg>
+                Back to Profile
+            </a>
+        </div>
+        <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">Saved Experiences</h1>
+        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Your bookmarked interview experiences for quick access.
+        </p>
+    </div>
+
+    <!-- Loading State -->
+    <div id="loading" class="text-center py-12">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600 mx-auto"></div>
+        <p class="mt-4 text-gray-500">Loading saved experiences...</p>
+    </div>
+
+    <!-- Empty State -->
+    <div id="empty-state" class="hidden text-center py-12">
+        <svg class="mx-auto h-16 w-16 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
+                d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+        </svg>
+        <h3 class="mt-4 text-lg font-medium text-gray-900 dark:text-gray-100">No saved experiences</h3>
+        <p class="mt-2 text-gray-500 dark:text-gray-400">Start bookmarking experiences from the feed to save them here.
+        </p>
+        <a href="/feed"
+            class="mt-4 inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700">
+            Browse Experiences
+        </a>
+    </div>
+
+    <!-- Saved Experiences List -->
+    <div id="saved-list" class="hidden space-y-4">
+        <!-- Cards injected via JS -->
+    </div>
+
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+<script>
+    document.addEventListener('DOMContentLoaded', async () => {
+        Auth.requireAuth();
+
+        const loading = document.getElementById('loading');
+        const emptyState = document.getElementById('empty-state');
+        const savedList = document.getElementById('saved-list');
+
+        try {
+            const response = await fetch('/api/experiences/saved/list', {
+                headers: Auth.getHeaders()
+            });
+
+            loading.classList.add('hidden');
+
+            if (response.ok) {
+                const data = await response.json();
+
+                if (data.length === 0) {
+                    emptyState.classList.remove('hidden');
+                } else {
+                    savedList.classList.remove('hidden');
+                    renderSavedExperiences(data);
+                }
+            } else {
+                UI.showToast('Failed to load saved experiences', 'error');
+            }
+        } catch (error) {
+            loading.classList.add('hidden');
+            UI.showToast('Error loading saved experiences', 'error');
+        }
+    });
+
+    function renderSavedExperiences(items) {
+        const container = document.getElementById('saved-list');
+        container.innerHTML = '';
+
+        items.forEach(item => {
+            const card = document.createElement('div');
+            card.className = 'bg-white dark:bg-zinc-900 overflow-hidden shadow rounded-lg border border-gray-100 dark:border-zinc-700 hover:shadow-md transition-shadow cursor-pointer';
+
+            // Result Badge Color
+            let resTextColor = 'text-gray-500';
+            if (item.result === 'selected') resTextColor = 'text-green-500';
+            if (item.result === 'rejected') resTextColor = 'text-red-500';
+            if (item.result === 'waiting') resTextColor = 'text-blue-500';
+
+            // Difficulty tag style
+            let diffTagStyle = 'bg-gray-100 text-gray-700 dark:bg-zinc-700 dark:text-gray-300';
+            if (item.difficulty === 'easy') diffTagStyle = 'bg-green-100 text-green-700 dark:bg-zinc-700 dark:text-green-400';
+            if (item.difficulty === 'medium') diffTagStyle = 'bg-yellow-100 text-yellow-700 dark:bg-zinc-700 dark:text-yellow-400';
+            if (item.difficulty === 'hard') diffTagStyle = 'bg-red-100 text-red-700 dark:bg-zinc-700 dark:text-red-400';
+
+            const placementLabel = item.placement_type === 'on_campus' ? 'On-Campus' : 'Off-Campus';
+
+            card.innerHTML = `
+                <div class="p-5">
+                    <!-- Header -->
+                    <div class="flex items-start justify-between">
+                        <div class="flex items-center gap-3 cursor-pointer" onclick="window.location.href='/experience/${item.id}'">
+                            <div class="w-10 h-10 rounded-lg bg-gray-200 dark:bg-zinc-700 flex items-center justify-center text-lg font-bold text-gray-700 dark:text-white">
+                                ${item.company_name.charAt(0).toUpperCase()}
+                            </div>
+                            <div>
+                                <div class="flex items-center gap-2">
+                                    <span class="font-semibold text-gray-900 dark:text-gray-100">${item.company_name}</span>
+                                    <span class="text-gray-400 dark:text-gray-500">|</span>
+                                    <span class="text-gray-600 dark:text-gray-400">${item.job_role}</span>
+                                </div>
+                                <div class="flex items-center gap-3 mt-1 text-sm text-gray-500">
+                                    <span class="flex items-center gap-1">
+                                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" /></svg>
+                                        ${item.num_rounds || 1} Rounds
+                                    </span>
+                                    <span class="font-semibold capitalize ${resTextColor}">${item.result}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <button onclick="event.stopPropagation(); unsaveExperience('${item.id}', this)" 
+                            class="p-2 rounded-md text-primary-500 hover:bg-primary-50 dark:hover:bg-primary-900/20 transition-colors"
+                            title="Remove from saved">
+                            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- Tags Row -->
+                    <div class="flex flex-wrap gap-2 mt-4" onclick="window.location.href='/experience/${item.id}'">
+                        <span class="px-3 py-1 rounded-full text-xs font-medium capitalize ${diffTagStyle}">${item.difficulty}</span>
+                        <span class="px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 dark:bg-zinc-700 dark:text-gray-300">${placementLabel}</span>
+                        <span class="px-3 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-700 dark:bg-zinc-700 dark:text-gray-300">${item.interview_year}</span>
+                    </div>
+
+                    <!-- Experience Section -->
+                    ${item.overall_experience ? `
+                    <div class="mt-5" onclick="window.location.href='/experience/${item.id}'">
+                        <h4 class="text-sm font-semibold text-gray-700 dark:text-gray-300 mb-2">Experience</h4>
+                        <div class="border-l-4 border-gray-300 dark:border-zinc-600 pl-4 text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+                            ${marked.parse(item.overall_experience)}
+                        </div>
+                    </div>
+                    ` : ''}
+
+                    <!-- Footer -->
+                    <div class="flex items-center justify-between gap-3 mt-5 pt-4 border-t border-gray-200 dark:border-zinc-700">
+                        <div class="flex items-center gap-2 text-sm text-gray-600 dark:text-gray-400">
+                            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 5a2 2 0 012-2h10a2 2 0 012 2v16l-7-3.5L5 21V5z" />
+                            </svg>
+                            <span>Saved ${UI.formatDateRelative(item.saved_at)}</span>
+                        </div>
+                        <div class="flex items-center gap-3 text-sm text-gray-500">
+                            <span class="flex items-center gap-1">
+                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5" /></svg>
+                                ${item.upvote_count}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.appendChild(card);
+        });
+    }
+
+    async function unsaveExperience(id, btn) {
+        try {
+            const response = await fetch(`/api/experiences/${id}/save`, {
+                method: 'POST',
+                headers: Auth.getHeaders()
+            });
+
+            if (response.ok) {
+                // Remove the card from DOM - find closest card element
+                const card = btn.closest('.bg-white');
+                if (card) {
+                    card.remove();
+                } else {
+                    // Fallback: reload the page
+                    location.reload();
+                }
+
+                // Check if list is now empty
+                const container = document.getElementById('saved-list');
+                if (container.children.length === 0) {
+                    container.classList.add('hidden');
+                    document.getElementById('empty-state').classList.remove('hidden');
+                }
+
+                UI.showToast('Removed from saved', 'success');
+            }
+        } catch (error) {
+            UI.showToast('Failed to unsave', 'error');
+        }
+    }
+</script>
+{% endblock %}
