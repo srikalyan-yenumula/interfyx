@@ -55,6 +55,9 @@ async def send_otp_email(to_email: str, otp: str) -> bool:
     
     # Send email in production (or if SMTP settings configured)
     if settings.smtp_host and settings.smtp_password:
+        # Add this for debugging
+        print(f"DEBUG: Host='{settings.smtp_host}', Port={settings.smtp_port}, SSL={settings.smtp_port}", flush=True)
+        
         try:
             msg = EmailMessage()
             msg['Subject'] = subject
