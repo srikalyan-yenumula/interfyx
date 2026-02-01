@@ -11,17 +11,6 @@ from app.config import get_settings
 settings = get_settings()
 logger = logging.getLogger(__name__)
 
-# ------------------------------------------------------------------
-# 🔧 NETWORK FIX: Correctly Force IPv4 (Recursive-Safe)
-# ------------------------------------------------------------------
-
-# 1. Capture the ORIGINAL system function first
-original_getaddrinfo = socket.getaddrinfo
-
-# 2. Define the replacement that uses the ORIGINAL function
-def _getaddrinfo_ipv4(host, port, family=0, type=0, proto=0, flags=0):
-    # Use 'original_getaddrinfo' here, NOT 'socket.getaddrinfo' to avoid recursion
-    return original_getaddrinfo(host, port, socket.AF_INET, type, proto, flags)
 
 async def send_otp_email(to_email: str, otp: str) -> bool:
     """
@@ -74,33 +63,37 @@ async def send_otp_email(to_email: str, otp: str) -> bool:
 
             logger.info(f"🚀 Connecting to {settings.smtp_host}:{settings.smtp_port}...")
 
-            # 3. Apply the patch temporarily
-            socket.getaddrinfo = _getaddrinfo_ipv4
-
-            try:
-                # Dynamic connection based on port
-                if settings.smtp_port == 465:
-                    # SSL Connection
-                    with smtplib.SMTP_SSL(settings.smtp_host, settings.smtp_port) as server:
-                        server.login(settings.smtp_user, settings.smtp_password)
-                        server.send_message(msg)
-                else:
-                    # TLS Connection (Port 587 and others)
-                    with smtplib.SMTP(settings.smtp_host, settings.smtp_port) as server:
-                        server.starttls()  # Secure the connection
-                        server.login(settings.smtp_user, settings.smtp_password)
-                        server.send_message(msg)
-            finally:
-                # 4. ALWAYS Restore the original function immediately
-                socket.getaddrinfo = original_getaddrinfo
+            # Dynamic connection based on port with reliable timeout
+            timeout = 10  # 10 seconds timeout
+            
+            if settings.smtp_port == 465:
+                # SSL Connection (Legacy)
+                with smtplib.SMTP_SSL(settings.smtp_host, settings.smtp_port, timeout=timeout) as server:
+                    server.login(settings.smtp_user, settings.smtp_password)
+                    server.send_message(msg)
+            else:
+                # TLS Connection (Standard - Port 587/25)
+                # auto-negotiates IPv4/IPv6 based on OS resolution
+                with smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=timeout) as server:
+                    # Upgrade connection to secure TLS
+                    if settings.smtp_port == 587:
+                        server.starttls() 
+                    
+                    server.login(settings.smtp_user, settings.smtp_password)
+                    server.send_message(msg)
                 
             logger.info(f"✅ Email sent successfully to {to_email}")
             return True
+            
+        except socket.timeout:
+            logger.error("❌ Email sending TIMED OUT. Check SMTP host/port.")
+            return False
+        except smtplib.SMTPAuthenticationError:
+             logger.error("❌ Email authentication FAILED. Check username/password.")
+             return False
         except Exception as e:
             logger.error(f"❌ Email sending failed: {e}")
-            # Safety net: Ensure socket is restored even if it crashes
-            if socket.getaddrinfo == _getaddrinfo_ipv4:
-                 socket.getaddrinfo = original_getaddrinfo
             return False
             
     return True
+
