@@ -68,6 +68,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+# Session Middleware (Required for Google OAuth)
+from starlette.middleware.sessions import SessionMiddleware
+app.add_middleware(SessionMiddleware, secret_key=settings.secret_key)
+
 # Constants for templates
 templates = Jinja2Templates(directory="templates")
 

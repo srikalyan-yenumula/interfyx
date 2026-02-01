@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>Logging in...</title>
+</head>
+
+<body>
+    <p>Completing secure login...</p>
+    <script>
+        const accessToken = "{{ access_token }}";
+        const requiresOnboarding = "{{ requires_onboarding }}" === "True";
+
+        if (accessToken) {
+            // Save token to LocalStorage (as used by the rest of the app)
+            localStorage.setItem('access_token', accessToken);
+
+            // Fetch profile immediately to update UI state
+            // We can't use Auth wrapper here easily, standard fetch
+
+            if (requiresOnboarding) {
+                window.location.href = '/onboarding';
+            } else {
+                window.location.href = '/feed';
+            }
+        } else {
+            console.error("No access token received");
+            window.location.href = '/login?error=auth_failed';
+        }
+    </script>
+</body>
+
+</html>

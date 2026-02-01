@@ -11,22 +11,7 @@ from app.config import get_settings
 settings = get_settings()
 
 
-# --- Auth Schemas ---
 
-class RequestLoginSchema(BaseModel):
-    """Schema for requesting OTP login."""
-    email: EmailStr
-    
-    @field_validator('email')
-    @classmethod
-    def validate_email_lower(cls, v: str) -> str:
-        return v.lower()
-
-
-class VerifyOTPSchema(BaseModel):
-    """Schema for verifying OTP."""
-    email: EmailStr
-    otp: str = Field(..., min_length=6, max_length=6)
 
 
 class TokenResponse(BaseModel):

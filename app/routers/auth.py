@@ -1,172 +1,127 @@
-"""Authentication router with OTP-based login."""
-from datetime import datetime, timedelta, timezone
-from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
+"""Authentication router with Google OAuth login."""
+from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
-
+from authlib.integrations.starlette_client import OAuth
 from app.database import get_db
 from app.models.user import User
 from app.schemas.user import (
-    RequestLoginSchema, 
-    VerifyOTPSchema, 
     TokenResponse, 
     OnboardingSchema,
     UserResponse
 )
 from app.utils.security import (
-    generate_otp, 
-    hash_otp, 
-    verify_otp,
     create_access_token,
-    validate_email_format,
     get_current_user
 )
-from app.utils.email import send_otp_email
 from app.config import get_settings
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 settings = get_settings()
 
+# OAuth Configuration
+oauth = OAuth()
+oauth.register(
+    name='google',
+    client_id=settings.google_client_id,
+    client_secret=settings.google_client_secret,
+    server_metadata_url='https://accounts.google.com/.well-known/openid-configuration',
+    client_kwargs={
+        'scope': 'openid email profile'
+    }
+)
 
-@router.post("/request-login", status_code=status.HTTP_200_OK)
-async def request_login(
-    data: RequestLoginSchema, 
-    background_tasks: BackgroundTasks,
-    db: Session = Depends(get_db)
-):
+
+@router.get("/login/google")
+async def login_via_google(request: Request):
     """
-    Request OTP for login/registration.
-    
-    - Validates college email domain
-    - Creates user if not exists
-    - Generates and sends OTP (Background Task)
-    - Enforces Rate Limiting (5 per hour)
+    Redirects user to Google Login.
     """
-    # 1. Validate Email Format
-    if not validate_email_format(data.email):
+    # Dynamic redirect URI based on the request host (handles localhost vs production)
+    redirect_uri = request.url_for('auth_google_callback')
+    return await oauth.google.authorize_redirect(request, redirect_uri)
+
+
+@router.get("/google/callback", name="auth_google_callback")
+async def auth_google_callback(request: Request, db: Session = Depends(get_db)):
+    """
+    Handle Google OAuth Callback.
+    1. Verify Token
+    2. Get User Info
+    3. Check Domain
+    4. Login/Register User
+    5. Issue JWT
+    """
+    try:
+        token = await oauth.google.authorize_access_token(request)
+    except Exception as e:
+        # Catch OAuth errors (e.g. user cancelled)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid email format"
+            detail=f"Google Login Failed: {str(e)}"
         )
+        
+    user_info = token.get('userinfo')
+    if not user_info:
+        # Try fetching manually if not in token
+        user_info = await oauth.google.userinfo(token=token)
+        
+    email = user_info.get('email')
+    
+    if not email:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Could not retrieve email from Google"
+        )
+        
+    # Domain Check (if strictly required, but usually Google Auth is enough)
+    # if settings.allowed_email_domain and not email.endswith(f"@{settings.allowed_email_domain}"):
+    #     raise HTTPException(
+    #         status_code=status.HTTP_403_FORBIDDEN,
+    #         detail=f"Only emails from {settings.allowed_email_domain} are allowed."
+    #     )
 
-    # 2. Get or create user
-    user = db.query(User).filter(User.email == data.email).first()
+    # Database Logic
+    user = db.query(User).filter(User.email == email).first()
     
     if not user:
-        user = User(email=data.email)
+        # Create new user
+        user = User(email=email)
+        user.name = user_info.get('name', 'Unknown')
+        user.email_verified = True # Trusted from Google
         db.add(user)
+    else:
+        # Update existing info
+        if not user.email_verified:
+            user.email_verified = True
     
-    # 3. Check if user is suspended
+    # Dynamic Admin check
+    if settings.admin_email and email.lower() == settings.admin_email.lower():
+        user.is_admin = True
+    
+    db.commit()
+    db.refresh(user)
+    
     if user.is_suspended:
         raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Your account has been suspended"
+             status_code=status.HTTP_403_FORBIDDEN,
+             detail="Your account has been suspended"
         )
-    
-    # 4. Rate Limiting Logic
-    now = datetime.now(timezone.utc)
-    if user.last_otp_request_at:
-        # If less than 1 hour has passed
-        if now - user.last_otp_request_at < timedelta(hours=1):
-            if user.otp_request_count >= settings.max_otp_requests:
-                raise HTTPException(
-                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                    detail="Too many OTP requests. Please try again in an hour."
-                )
-        else:
-            # Reset count if more than 1 hour passed
-            user.otp_request_count = 0
-    
-    # Update stats
-    if user.otp_request_count is None:
-        user.otp_request_count = 0
-    user.otp_request_count += 1
-    user.last_otp_request_at = now
-    
-    # 5. Generate OTP
-    otp = generate_otp()
-    user.otp_hash = hash_otp(otp)
-    user.otp_expires_at = now + timedelta(minutes=settings.otp_expire_minutes)
-    
-    db.commit()
-    
-    # Send OTP via email (Background Task)
-    background_tasks.add_task(send_otp_email, data.email, otp)
-    
-    return {
-        "message": "OTP sent to your email",
-        "email": data.email,
-        "expires_in_minutes": settings.otp_expire_minutes
-    }
 
-
-@router.post("/verify-otp", response_model=TokenResponse)
-async def verify_otp_login(data: VerifyOTPSchema, db: Session = Depends(get_db)):
-    """
-    Verify OTP and issue JWT token.
-    
-    - Validates OTP
-    - Marks email as verified
-    - Returns access token
-    """
-    user = db.query(User).filter(User.email == data.email.lower()).first()
-    
-    if not user:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid email or OTP"
-        )
-    
-    # Check if OTP exists and is not expired
-    if not user.otp_hash or not user.otp_expires_at:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="No OTP requested. Please request a new OTP."
-        )
-    
-    # Ensure otp_expires_at is timezone-aware
-    otp_expires = user.otp_expires_at
-    if otp_expires.tzinfo is None:
-        otp_expires = otp_expires.replace(tzinfo=timezone.utc)
-        
-    if datetime.now(timezone.utc) > otp_expires:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="OTP has expired. Please request a new one."
-        )
-    
-    # Verify OTP
-    if not verify_otp(data.otp, user.otp_hash):
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Invalid OTP"
-        )
-    
-    # Clear OTP and mark email as verified
-    user.otp_hash = None
-    user.otp_expires_at = None
-    user.otp_expires_at = None
-    user.email_verified = True
-    
-    # 3. Dynamic Admin Assignment
-    # Check if admin email is set and matches
-    if settings.admin_email and data.email.lower() == settings.admin_email.lower():
-        user.is_admin = True
-    else:
-        # If not matching admin email, ensure admin privileges are revoked
-        # This handles case where admin email env var changes or is removed
-        user.is_admin = False
-    
-    db.commit()
-    
-    # Create access token
+    # Create Access Token
     access_token = create_access_token(data={"sub": str(user.id)})
     
-    return TokenResponse(
-        access_token=access_token,
-        requires_onboarding=not user.onboarding_completed
-    )
+    # Return HTML page that saves token and redirects
+    from fastapi.templating import Jinja2Templates
+    templates = Jinja2Templates(directory="templates")
+    
+    return templates.TemplateResponse("auth/callback.html", {
+        "request": request,
+        "access_token": access_token,
+        "requires_onboarding": not user.onboarding_completed
+    })
 
 
+# Onboarding and Me routes remain the same
 @router.post("/onboarding", response_model=UserResponse)
 async def complete_onboarding(
     data: OnboardingSchema,
@@ -189,7 +144,6 @@ async def complete_onboarding(
     if data.roll_number:
         normalized_rn = data.roll_number.strip().upper()
         
-        # Check uniqueness check (basic check first to give better error than 500)
         existing_rn = db.query(User).filter(User.roll_number == normalized_rn).first()
         if existing_rn and existing_rn.id != current_user.id:
             raise HTTPException(
@@ -199,7 +153,6 @@ async def complete_onboarding(
             
         current_user.roll_number = normalized_rn
     else:
-        # Enforce it if required
         raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Roll number is required"

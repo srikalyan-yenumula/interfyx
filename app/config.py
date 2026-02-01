@@ -31,16 +31,12 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["*"]
 
     
-    # OTP
-    otp_expire_minutes: int = 10
-    otp_length: int = 6
-    max_otp_requests: int = 20
+    # Google Authentication (Required)
+    google_client_id: str
+    google_client_secret: str
     
-    # Email/SMTP (Optional)
-    smtp_host: Optional[str] = "smtp.gmail.com"
-    smtp_port: int = 465  # Default to 465 (SSL)
-    smtp_user: Optional[str] = None
-    smtp_password: Optional[str] = None
+    # Session Middleware (Required for OAuth)
+    secret_key: str = "supersecretkey"  # Same as JWT secret usually, but for session cookies
 
     email_from: str = "noreply@college.edu"
 

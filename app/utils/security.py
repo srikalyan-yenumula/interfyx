@@ -18,19 +18,6 @@ security = HTTPBearer()
 security_optional = HTTPBearer(auto_error=False)
 
 
-def generate_otp() -> str:
-    """Generate a random OTP code."""
-    return ''.join([str(secrets.randbelow(10)) for _ in range(settings.otp_length)])
-
-
-def hash_otp(otp: str) -> str:
-    """Hash OTP for secure storage."""
-    return hashlib.sha256(otp.encode()).hexdigest()
-
-
-def verify_otp(plain_otp: str, hashed_otp: str) -> bool:
-    """Verify OTP against its hash."""
-    return hash_otp(plain_otp) == hashed_otp
 
 
 def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -> str:
