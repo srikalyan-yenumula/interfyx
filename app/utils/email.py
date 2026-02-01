@@ -137,7 +137,30 @@ async def send_otp_email(to_email: str, otp: str) -> bool:
             return True
             
         except Exception as e2:
-            logger.error(f"❌ IPv4 Fallback also failed: {e2}")
-            return False
+            logger.warning(f"⚠️ Attempt 2 (IPv4) failed: {e2}")
+
+            # ATTEMPT 3: Emergency Fallback to Port 465 (SSL)
+            # Accessing Port 587 might be blocked by the cloud provider firewall.
+            # We try Port 465 which uses a different protocol (Implicit SSL).
+            try:
+                logger.info("🔄 Initiating Emergency Fallback to Port 465 (SSL)...")
+                # Use IPv4 if we found it, otherwise hostname
+                target_host = ipv4_host if ipv4_host else settings.smtp_host
+                
+                logger.info(f"🚀 Connecting to {target_host}:465 (Attempt 3 - Force SSL)...")
+                
+                await send_email_async(
+                    msg, 
+                    target_host, 
+                    465,  # Force Port 465
+                    settings.smtp_user, 
+                    settings.smtp_password
+                )
+                logger.info(f"✅ Email sent successfully using Port 465 Fallback")
+                return True
+                
+            except Exception as e3:
+                logger.error(f"❌ ALL ATTEMPTS FAILED. Verify your cloud provider allows outbound SMTP. Last Error: {e3}")
+                return False
 
 
