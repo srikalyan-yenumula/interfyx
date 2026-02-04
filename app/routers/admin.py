@@ -140,6 +140,7 @@ async def list_all_users(
                 "id": u.id,
                 "email": u.email,
                 "name": u.name,
+                "roll_number": u.roll_number,
                 "email_verified": u.email_verified,
                 "is_admin": u.is_admin,
                 "is_suspended": u.is_suspended,

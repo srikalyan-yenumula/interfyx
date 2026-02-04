@@ -58,6 +58,7 @@ async def get_user_profile(
             name=user.name,
             branch=user.branch,
             college=user.college,
+            roll_number=user.roll_number if is_owner else None,
             batch_year=user.batch_year,
             role=user.role,
             profile_visibility=user.profile_visibility,
@@ -72,6 +73,7 @@ async def get_user_profile(
             # name is defaulted to "Anonymous User" in schema and NOT passed here
             branch=user.branch,
             college=user.college,
+            roll_number=None,
             batch_year=user.batch_year,
             role=user.role,
             profile_visibility=user.profile_visibility,
@@ -107,6 +109,7 @@ async def update_own_profile(
         "name": current_user.name,
         "branch": current_user.branch,
         "college": current_user.college,
+        "roll_number": current_user.roll_number,
         "batch_year": current_user.batch_year,
         "role": current_user.role,
         "profile_visibility": current_user.profile_visibility,

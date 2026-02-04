@@ -18,9 +18,10 @@
                 <div class="mt-2 text-sm text-gray-500">
                     <span id="profile-role"
                         class="px-2 py-1 bg-gray-100 dark:bg-zinc-800 rounded-full text-xs font-medium capitalize text-gray-700 dark:text-gray-300">Student</span>
-                    <span class="mx-2">•</span>
+                    <span class="mx-2">-</span>
                     <span id="profile-batch">Batch 202X</span>
                 </div>
+                <p id="profile-college" class="text-sm text-gray-500 mt-1">College</p>
 
                 <!-- Stats -->
                 <div
@@ -60,6 +61,42 @@
                     <!-- Badges -->
                 </div>
                 <p id="no-companies" class="text-sm text-gray-500 hidden">No interviews shared yet.</p>
+            </div>
+        </div>
+
+        <!-- Onboarding Details -->
+        <div class="bg-white dark:bg-zinc-900 shadow overflow-hidden sm:rounded-lg mb-8 transition-colors">
+            <div class="px-4 py-5 sm:px-6">
+                <h3 class="text-lg leading-6 font-medium text-gray-900 dark:text-gray-100">Onboarding Details</h3>
+                <p class="mt-1 text-sm text-gray-500">Some fields are locked after onboarding.</p>
+            </div>
+            <div class="border-t border-gray-200 dark:border-zinc-700 px-4 py-5 sm:px-6">
+                <dl class="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4 text-sm">
+                    <div>
+                        <dt class="text-gray-500">Name</dt>
+                        <dd id="detail-name" class="text-gray-900 dark:text-gray-100 font-medium">-</dd>
+                    </div>
+                    <div>
+                        <dt class="text-gray-500">Role</dt>
+                        <dd id="detail-role" class="text-gray-900 dark:text-gray-100 font-medium capitalize">-</dd>
+                    </div>
+                    <div>
+                        <dt class="text-gray-500">Branch</dt>
+                        <dd id="detail-branch" class="text-gray-900 dark:text-gray-100 font-medium">-</dd>
+                    </div>
+                    <div>
+                        <dt class="text-gray-500">Batch Year</dt>
+                        <dd id="detail-batch" class="text-gray-900 dark:text-gray-100 font-medium">-</dd>
+                    </div>
+                    <div>
+                        <dt class="text-gray-500">College</dt>
+                        <dd id="detail-college" class="text-gray-900 dark:text-gray-100 font-medium">-</dd>
+                    </div>
+                    <div id="detail-roll-row" class="hidden">
+                        <dt class="text-gray-500">Roll Number</dt>
+                        <dd id="detail-roll" class="text-gray-900 dark:text-gray-100 font-medium">-</dd>
+                    </div>
+                </dl>
             </div>
         </div>
 
@@ -148,10 +185,26 @@
             document.getElementById('profile-batch').textContent = `Batch ${user.batch_year}`;
             document.getElementById('profile-role').textContent = user.role.replace('_', ' ');
             document.getElementById('profile-initial').textContent = user.name.charAt(0).toUpperCase();
+            document.getElementById('profile-college').textContent = user.college?.name || 'College not set';
 
             // Stats
             document.getElementById('stat-experiences').textContent = user.experiences_count;
             document.getElementById('stat-upvotes').textContent = user.total_upvotes;
+
+            // Onboarding Details
+            document.getElementById('detail-name').textContent = user.name || 'N/A';
+            document.getElementById('detail-role').textContent = (user.role || 'N/A').replace('_', ' ');
+            document.getElementById('detail-branch').textContent = user.branch || 'N/A';
+            document.getElementById('detail-batch').textContent = user.batch_year || 'N/A';
+            document.getElementById('detail-college').textContent = user.college?.name || 'N/A';
+
+            const rollRow = document.getElementById('detail-roll-row');
+            if (isMe) {
+                rollRow.classList.remove('hidden');
+                document.getElementById('detail-roll').textContent = user.roll_number || 'N/A';
+            } else {
+                rollRow.classList.add('hidden');
+            }
 
             // Companies
             const companiesList = document.getElementById('companies-list');

@@ -68,6 +68,7 @@ class UserProfilePublic(BaseModel):
     name: Optional[str] = None
     branch: Optional[str] = None
     college: Optional[CollegeBase] = None
+    roll_number: Optional[str] = None
     batch_year: Optional[int] = None
     role: Optional[UserRole] = None
     profile_visibility: ProfileVisibility = ProfileVisibility.PUBLIC
@@ -85,6 +86,7 @@ class UserProfileLimited(BaseModel):
     name: str = "Anonymous User"  # Override
     branch: Optional[str] = None
     college: Optional[CollegeBase] = None
+    roll_number: Optional[str] = None
     batch_year: Optional[int] = None
     role: Optional[UserRole] = None
     profile_visibility: ProfileVisibility = ProfileVisibility.LIMITED
