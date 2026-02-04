@@ -261,16 +261,20 @@ document.addEventListener('DOMContentLoaded', () => {
     const userMenuDropdown = document.getElementById('user-menu-dropdown');
 
     if (userMenuBtn && userMenuDropdown) {
+        userMenuBtn.setAttribute('aria-expanded', 'false');
+        userMenuBtn.setAttribute('aria-haspopup', 'menu');
         // Toggle on click
         userMenuBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             userMenuDropdown.classList.toggle('hidden');
+            userMenuBtn.setAttribute('aria-expanded', (!userMenuDropdown.classList.contains('hidden')).toString());
         });
 
         // Close when clicking outside
         document.addEventListener('click', (e) => {
             if (!userMenuBtn.contains(e.target) && !userMenuDropdown.contains(e.target)) {
                 userMenuDropdown.classList.add('hidden');
+                userMenuBtn.setAttribute('aria-expanded', 'false');
             }
         });
     }
@@ -280,16 +284,20 @@ document.addEventListener('DOMContentLoaded', () => {
     const mobileUserMenuDropdown = document.getElementById('mobile-user-menu-dropdown');
 
     if (mobileUserMenuBtn && mobileUserMenuDropdown) {
+        mobileUserMenuBtn.setAttribute('aria-expanded', 'false');
+        mobileUserMenuBtn.setAttribute('aria-haspopup', 'menu');
         // Toggle on click
         mobileUserMenuBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             mobileUserMenuDropdown.classList.toggle('hidden');
+            mobileUserMenuBtn.setAttribute('aria-expanded', (!mobileUserMenuDropdown.classList.contains('hidden')).toString());
         });
 
         // Close when clicking outside
         document.addEventListener('click', (e) => {
             if (!mobileUserMenuBtn.contains(e.target) && !mobileUserMenuDropdown.contains(e.target)) {
                 mobileUserMenuDropdown.classList.add('hidden');
+                mobileUserMenuBtn.setAttribute('aria-expanded', 'false');
             }
         });
     }

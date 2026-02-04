@@ -10,7 +10,7 @@ from fastapi.templating import Jinja2Templates
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import engine, check_db_state
-from app.routers import auth, experiences, comments, profiles, chat, admin, notifications
+from app.routers import auth, experiences, comments, profiles, chat, admin, notifications, colleges
 from app.config import get_settings
 from app.core.exceptions import StartupError
 from app.core.logging import configure_logging
@@ -86,6 +86,7 @@ app.include_router(profiles.router)
 app.include_router(chat.router)
 app.include_router(admin.router)
 app.include_router(notifications.router)
+app.include_router(colleges.router)
 
 
 # --- Global Exception Handlers ---

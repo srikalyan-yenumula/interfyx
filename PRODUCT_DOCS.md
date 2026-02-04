@@ -1,254 +1,163 @@
 # Campus Interview Platform - Product Documentation
 
-**Date:** January 31, 2026  
-**Version:** 1.0  
+**Date:** February 4, 2026  
+**Version:** 1.1  
 **Status:** Production Ready
 
 ---
 
-## 1. Introduction
+## 1. Product Overview
 
-### Purpose
-The Campus Interview Platform is a specialized community web application designed to democratize interview knowledge within the college campus. It bridges the gap between seniors who have cracked placements and juniors seeking guidance. By providing a structured, safe, and searchable repository of interview experiences, the platform aims to improve overall placement success rates.
+### Mission
+The Campus Interview Platform is a community-driven web application that helps students learn from real interview experiences shared by peers and alumni. It makes placement preparation transparent, searchable, and safer by combining curated content with strong moderation and privacy controls.
 
-### Target Users
-*   **Students (Juniors/Seniors):** To read and share experiences, ask questions, and connect with peers.
-*   **Alumni:** To give back to the community by sharing industry insights.
-*   **College Administrators:** To moderate content and ensure campus safety.
+### What the Product Does
+* Provides a structured repository of interview experiences.
+* Enables peer-to-peer discussion and mentorship.
+* Allows verified college-based access and accountability.
+* Supports moderation workflows and audit trails for safety.
 
-### Key Principles
-1.  **Privacy-First:** Students can share valid experiences anonymously without fear of judgment, while the system retains immutable identity trails for safety.
-2.  **Campus Safety:** Strict validation of college identity ensures the platform remains exclusive and trusted.
-3.  **Auditability:** Every privileged action (especially by admins) is logged to prevent abuse of power.
-
----
-
-## 2. System Architecture
-
-The platform follows a **Monolithic Architecture** designed for simplicity, ease of deployment, and data consistency.
-
-### High-Level Components
-*   **Backend:** FastAPI (Python) - High-performance async REST API.
-*   **Database:** PostgreSQL - Relational data storage with strong consistency.
-*   **Frontend:** Server-Side Rendering (SSR) with Jinja2 templates, styled with Tailwind CSS and enhanced with Vanilla JavaScript for interactivity.
-*   **ORM:** SQLAlchemy - Database abstraction layer.
-*   **Migrations:** Alembic - Database schema version control.
-
-### Responsibilities
-*   **Backend:** Handles business logic, authentication, database transactions, email dispatch (OTP), and API security.
-*   **Frontend:** Renders responsive UI, handles client-side form validation, and manages dynamic interactions (API calls for upvotes, comments, chat).
-*   **Data Flow:** Client requests $\rightarrow$ FastAPI Router $\rightarrow$ Service/Controller Logic $\rightarrow$ SQLAlchemy ORM $\rightarrow$ PostgreSQL.
+### Primary Users
+* **Students (Juniors/Seniors):** Read, share, and discuss interview experiences.
+* **Alumni:** Contribute insights and guidance.
+* **Admins:** Moderate content and handle safety, abuse, and data integrity.
 
 ---
 
-## 3. Authentication & User Lifecycle
+## 2. Core Features
 
-The platform uses a passwordless, OTP-based authentication system linked strictly to college email addresses.
+### Interview Experiences
+* Structured entries including company, role, year, placement type, difficulty, result, and rounds.
+* Supports anonymous posting to reduce social friction while keeping auditability.
+* Engagement tools: views, upvotes, and saves.
 
-### Authentication Flow
-1.  **Request Login:** User enters their college email.
-2.  **Validation:** System verifies the email format and domain.
-3.  **OTP Generation:** A secure 6-digit OTP is generated, hashed, and stored in the DB with an expiration time (default: 10 minutes).
-4.  **Delivery:** OTP is sent via email (background task).
-5.  **Verification:** User submits OTP. If valid, the email is marked `verified`.
-6.  **Token Issuance:** A JWT (JSON Web Token) is issued for session management.
+### Comments and Discussions
+* Threaded comments with one-level nesting.
+* Reporting for abusive content.
+* Optional comment disabling per post.
 
-### User Onboarding
-Upon first login, users must complete a mandatory onboarding step to provide:
-*   **Full Name**
-*   **Branch & Batch Year**
-*   **Roll Number:** A critical, unique identifier for the user on campus (e.g., "19B81A05K6"). This field is **immutable** after onboarding to prevent identity spoofing.
+### Chat and Mentorship
+* Request-based chat (accept/reject flow).
+* Spam prevention with explicit user consent.
+* Admin visibility for safety investigations.
 
-### College Domain Restriction
-Access is strictly limited to users with a valid college email domain, ensuring the community remains exclusive to the campus.
+### College Verification and Requests
+* Users select a verified college during onboarding.
+* If the college is missing, users can submit a request.
+* Admins can approve, reject, or edit requested college names.
 
----
-
-## 4. User Roles & Permissions
-
-The system implements Role-Based Access Control (RBAC) with two primary roles.
-
-### 1. Normal User (Student/Alumni)
-*   **View:** Can view all public experiences, comments, and profiles (subject to privacy settings).
-*   **Create:** Can post interview experiences (public or anonymous) and comments.
-*   **Interact:** Can upvote, save experiences, and chat (if request accepted).
-*   **Restrictions:** Cannot access admin dashboard or view others' private data (Roll Number is never public).
-
-### 2. Admin
-*   **Assignment:** Dynamically assigned via environment variables (`ADMIN_EMAIL`) or database flags.
-*   **Capabilities:**
-    *   **Moderation:** Delete any experience, comment, or chat message.
-    *   **User Management:** Suspend/Unsuspend users.
-    *   **Oversight:** View full details of any user, including **private chat history** (for safety investigations).
-    *   **Audit:** All sensitive actions are logged in the `admin_actions` table.
+### Moderation and Safety
+* Admin dashboard for reports, flagged content, users, chats, and experiences.
+* Ability to suspend users, remove content, and resolve reports.
+* Full audit logging of admin actions.
 
 ---
 
-## 5. Interview Experience Module
+## 3. User Lifecycle
 
-The core value proposition of the platform.
+### Authentication
+* Passwordless OTP login (email-based).
+* JWT used for session access.
 
-### Structure
-An experience consists of:
-*   **Company & Role:** e.g., "Google - Software Engineer"
-*   **Metadata:** Year, Placement Type (On/Off Campus), Difficulty (Easy/Medium/Hard), Result (Selected/Rejected).
-*   **Rounds:** Detailed breakdown of each round (Aptitude, Coding, Technical, HR) with duration and focus areas.
-*   **Tips:** Preparation strategy, common mistakes, and overall summary.
+### Onboarding
+* Required: name, branch, batch year, roll number, and college selection.
+* Roll number is immutable post-onboarding for integrity.
 
-### Anonymous Posting
-*   **Feature:** Users can toggle `is_anonymous` when posting.
-*   **Behavior:** The UI hides the author's name, branch, and profile link.
-*   **Backend:** The database *always* links the experience to the actual `user_id`, ensuring accountability if moderation is needed.
-
-### Interaction
-*   **Allow Comments:** Authors can enable/disable comments per post.
-*   **Stats:** Tracks view counts (unique per user), upvotes, and saves.
+### Roles
+* **Student/Alumni:** Content creation and interaction.
+* **Admin:** Moderation, audit access, and user management.
 
 ---
 
-## 6. Comment System
+## 4. Feed, Search, and Discovery
 
-A threaded discussion board for deep engagement.
-
-### Features
-*   **Structure:** Supports 1-level nesting (Parent Comment $\rightarrow$ Replies). This mimics YouTube/Reddit style for readability.
-*   **Visuals:** Connector lines visually group reply threads.
-*   **Ordering:** Comments are sorted chronologically.
-*   **Reporting:** Users can flag abusive comments for admin review.
-*   **Thread Locking:** If an author disables comments on a post, the existing thread becomes read-only.
-
----
-
-## 7. Chat & Messaging System
-
-A permission-based direct messaging system designed to prevent spam.
-
-### Request-Based Flow
-1.  **Request:** User A sends a "Chat Request" to User B.
-    *   *Anonymous Context:* If User A sends a request from an anonymous experience formatted by User B, the request maintains User A's anonymity until they choose to reveal it.
-2.  **Pending:** User B sees a request. They can **Accept** or **Reject**.
-3.  **Messaging:** Only after "Accept", both users can exchange messages.
-4.  **Blind Chat:** Before acceptance, no messages can be exchanged.
-
-### Safety Features
-*   **Block/Mute:** Users can block others, preventing any future interaction.
-*   **Admin Access:** Admins can view private chat logs. This is a deliberate safety feature to investigate harassment or malpractice claims. This action is **strictly audited**.
-
----
-
-## 8. Feed, Search & Discovery
-
-### Feed Ranking
-The feed supports multiple sorting algorithms:
-*   **Latest:** Chronological (default).
-*   **Most Helpful:** Algo: `(Upvotes + Comments) DESC`.
-*   **Most Viewed:** Popularity based on unique views.
+### Sorting
+* Latest
+* Most Helpful (engagement-weighted)
+* Most Viewed
 
 ### Filters
-Users can filter experiences by:
-*   **Company Name** (Search)
-*   **Job Role**
-*   **Batch Year**
-*   **Difficulty Level**
-*   **Result** (Selected/Rejected)
-
-### Saved & "My" Experiences
-*   **Saved:** Bookmarked experiences stored in `saved_experiences` table.
-*   **My Experiences:** Dashboard for users to manage their own contributions.
+* Company
+* Role
+* Batch year
+* Difficulty
+* Result
+* Same college filter
 
 ---
 
-## 9. Moderation & Safety
+## 5. Moderation Workflow
 
-A robust suite of tools for maintaining community health.
+### Reports
+* Users can report experiences, comments, chats, or profiles.
+* Admins can resolve or dismiss reports.
 
-### Reporting System
-*   **Targets:** Users can report Experiences, Comments, Chats, or Profiles.
-*   **Status:** Reports track status (`Pending`, `Resolved`, `Dismissed`).
-*   **Auto-Flagging:** Keywords or patterns can trigger `is_flagged` on content automatically.
+### Flagged Content
+* Auto-flagging supports additional safety review.
+* Admins can approve or remove.
 
-### Admin Dashboard
-*   **Content Review:** Lists flagged content for approval/removal.
-*   **User Oversight:** View detailed user profiles, history, and engagement.
-*   **Suspension:** "Kill switch" to suspend a user's account, revoking login access immediately.
-
-### Audit Logs
-To police the police, every significant admin action is recorded in `admin_actions`:
-*   *Who* (Admin ID)
-*   *Did What* (Action Type: e.g., `VIEW_CHAT_HISTORY`, `SUSPEND_USER`)
-*   *To Whom* (Target ID)
-*   *When* (Timestamp)
+### College Requests
+* Admins can approve with name edits, reject, or manage college lists directly.
 
 ---
 
-## 10. Database Schema
+## 6. Privacy and Safety
 
-### Key Tables
-*   **`users`**: Stores profile, role, and auth tokens (hashed OTPs).
-    *   *Privacy:* `roll_number` is unique but nullable (for alumni/special cases).
-*   **`interview_experiences`**: Main content table.
-    *   *Indexes:* `(company_name, job_role)`, `user_id`, `created_at`.
-*   **`experience_rounds`**: One-to-many relation with experiences.
-*   **`comments`**: Self-referential table for threading (`parent_id`).
-*   **`messages`**: Stores chat content.
-    *   *Indexes:* `(sender_id, created_at)`, `(sender_id, receiver_id)`.
-*   **`chat_requests`**: Manages the handshake for messaging permissions.
-*   **`admin_actions`**: Immutable audit log.
+### Anonymous Posting
+* Publicly anonymous, internally traceable for moderation.
 
-### Relationships
-*   `User` (1) $\leftrightarrow$ (N) `InterviewExperience`
-*   `User` (1) $\leftrightarrow$ (N) `Comment`
-*   `InterviewExperience` (1) $\leftrightarrow$ (N) `ExperienceRound`
+### Roll Number Protection
+* Never exposed publicly.
+
+### Admin Audit Log
+* Every sensitive action is logged with admin ID, action type, target, and timestamp.
 
 ---
 
-## 11. Security & Privacy Design
+## 7. System Architecture
 
-### Anonymous Identity Protection
-*   **UI Layer:** The API actively strips author data from responses when `is_anonymous=True`.
-*   **Data Layer:** The DB maintains the link for moderation, but it is never exposed to public endpoints.
-
-### Roll Number Privacy
-*   **Visibility:** Roll numbers are **never** displayed on public profiles or experiences. They are strictly for administrative identification and uniqueness enforcement.
-
-### Admin Guidelines
-*   **Trust but Verify:** Admin access is powerful (viewing private chats). The system relies on the **Audit Log** to deter and detect curiosity-driven snooping.
+* **Backend:** FastAPI (Python)
+* **Database:** PostgreSQL
+* **Frontend:** Jinja2 templates + Tailwind CSS + Vanilla JS
+* **ORM:** SQLAlchemy
+* **Migrations:** Alembic
 
 ---
 
-## 12. Mobile & UX Design Philosophy
+## 8. Database Highlights
 
-### Mobile-First
-*   **Response Design:** Tailwind's utility classes ensure the UI adapts from mobile (320px) to large desktops.
-*   **Touch Targets:** Buttons and interactive elements are sized for touch execution.
-
-### UX Decisions
-*   **Feed Optimization:** Compact cards on mobile, expanded details on desktop.
-*   **Chat:** Full-screen chat interface on mobile to maximize readability.
-*   **Dark Mode:** Native support for system theme preference, reducing eye strain for late-night reading.
-
----
-
-## 13. Production Readiness
-
-### Deployment Checklist
-1.  **Database Migration:** Run `alembic upgrade head` before starting the app.
-2.  **Environment Variables:** Ensure `DATABASE_URL`, `SECRET_KEY`, and `ADMIN_EMAIL` are securely set.
-3.  **HTTPS:** Mandatory for production to secure JWTs and OTPs.
-
-### Optimization
-*   **Indexes:** Critical paths (Feed sort, Chat history) are indexed.
-*   **Pagination:** All list endpoints (`/experiences`, `/users`, `/comments`) are paginated to prevent payload bloat.
-
-### Technical Debt / Limitations
-*   **Search:** Currently uses SQL `ILIKE`. For high scale (>100k rows), migrate to Full-Text Search (Elasticsearch or Postgres `TSVECTOR`).
-*   **Notifications:** Currently polling-based or simple triggers. WebSocket integration recommended for real-time alerts.
+Key tables:
+* `users`
+* `interview_experiences`
+* `experience_rounds`
+* `comments`
+* `messages`
+* `chat_requests`
+* `reports`
+* `admin_actions`
+* `colleges`
+* `college_requests`
 
 ---
 
-## 14. Future Enhancements
+## 9. Deployment and Operations
 
-*   **Multi-College Support:** Isolate data by `college_domain` to serve multiple campuses from one instance.
-*   **Real-Time Chat:** WebSocket implementation for instant messaging.
-*   **Analytics Dashboard:** Visual graphs for placement trends (e.g., "Companies hiring the most this year").
-*   **Verification Badges:** "Verified Planned" badge via automated email parsing or alumni confirmation.
+### Required Environment Variables
+* `DATABASE_URL`
+* `SECRET_KEY`
+* `ADMIN_EMAIL`
+
+### Setup Checklist
+1. Run migrations: `alembic upgrade head`
+2. Seed colleges: `python scripts/seed_colleges.py`
+3. Verify admin access and moderation endpoints
+
+---
+
+## 10. Roadmap (Optional Enhancements)
+
+* Multi-college tenancy
+* Real-time chat via WebSockets
+* Full-text search
+* Analytics dashboard for placement trends
+* Advanced verification badges

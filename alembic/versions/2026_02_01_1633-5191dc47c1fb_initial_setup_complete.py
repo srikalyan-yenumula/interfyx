@@ -1,6 +1,5 @@
-
-
 """initial_setup_complete
+
 
 Revision ID: 5191dc47c1fb
 Revises: 

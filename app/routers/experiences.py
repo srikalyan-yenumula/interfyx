@@ -36,18 +36,21 @@ def build_experience_response(experience: InterviewExperience, current_user_id: 
     author_id = None
     author_name = None
     author_branch = None
+    author_college = None
     friend_request_status = 'none'
     
     if not experience.is_anonymous:
         author_id = experience.author.id
         author_name = experience.author.name
         author_branch = experience.author.branch
+        author_college = experience.author.college.name if experience.author.college else None
     else:
         # Anonymous: Return ID for chat linking, but hide details
         # Frontend must NOT render this ID in DOM attributes to prevent scraping
         author_id = experience.author.id
         author_name = None
         author_branch = None
+        author_college = None
 
     # Check friend request status
     if current_user_id and db and current_user_id != experience.user_id:
@@ -87,6 +90,7 @@ def build_experience_response(experience: InterviewExperience, current_user_id: 
         "author_name": author_name,
         "friend_request_status": friend_request_status,
         "author_branch": author_branch,
+        "author_college": author_college,
         "num_rounds": experience.num_rounds,
         "preparation_tips": experience.preparation_tips,
 
@@ -124,6 +128,8 @@ async def create_experience(
     all_content = (data.preparation_tips or "") + " " + (data.common_mistakes or "")
     for round_data in data.rounds:
         all_content += " " + round_data.description
+        if round_data.round_name:
+            all_content += " " + round_data.round_name
     
     is_flagged, reasons = check_content_safety(all_content)
     
@@ -154,6 +160,7 @@ async def create_experience(
             experience_id=experience.id,
             round_number=round_data.round_number,
             round_type=round_data.round_type,
+            round_name=sanitize_content(round_data.round_name) if round_data.round_name else None,
             description=sanitize_content(round_data.description),
             questions_count=round_data.questions_count,
             duration_minutes=round_data.duration_minutes,
@@ -175,6 +182,7 @@ async def list_experiences(
     year: Optional[int] = Query(None, description="Filter by interview year"),
     difficulty: Optional[DifficultyLevel] = Query(None),
     result: Optional[InterviewResult] = Query(None),
+    college_id: Optional[UUID] = Query(None, description="Filter by author college"),
     sort_by: str = Query("latest", description="Sort: 'latest' or 'helpful'"),
     page: int = Query(1, ge=1),
     limit: int = Query(20, ge=1, le=100),
@@ -195,6 +203,8 @@ async def list_experiences(
         query = query.filter(InterviewExperience.difficulty == difficulty)
     if result:
         query = query.filter(InterviewExperience.result == result)
+    if college_id:
+        query = query.join(User).filter(User.college_id == college_id)
     
     # Apply sorting
     if sort_by == "helpful":
@@ -203,7 +213,7 @@ async def list_experiences(
             desc(InterviewExperience.upvote_count + InterviewExperience.comment_count),
             desc(InterviewExperience.created_at)
         )
-    elif sort_by == "most_viewed":
+    elif sort_by in {"most_viewed", "most_viewed_same_college"}:
         # Sort by view_count DESC, then created_at DESC
         query = query.order_by(
             desc(InterviewExperience.view_count),
@@ -243,6 +253,8 @@ async def list_experiences(
             "author_id": None if exp.is_anonymous else exp.author.id,
             "author_name": None if exp.is_anonymous else exp.author.name,
             "author_branch": None if exp.is_anonymous else exp.author.branch,
+            "author_college": None if exp.is_anonymous else (exp.author.college.name if exp.author.college else None),
+            "author_college_id": None if exp.is_anonymous else exp.author.college_id,
 
             "common_mistakes": exp.common_mistakes,
             "overall_experience": exp.overall_experience,
@@ -372,6 +384,8 @@ async def update_experience(
         all_content = (experience.preparation_tips or "") + " " + (experience.common_mistakes or "") + " " + (experience.overall_experience or "")
         for r in data.rounds:
             all_content += " " + r.description
+            if r.round_name:
+                all_content += " " + r.round_name
         
         is_flagged, _ = check_content_safety(all_content)
         experience.is_flagged = is_flagged
@@ -385,6 +399,7 @@ async def update_experience(
                 experience_id=experience.id,
                 round_number=round_data.round_number,
                 round_type=round_data.round_type,
+                round_name=sanitize_content(round_data.round_name) if round_data.round_name else None,
                 description=sanitize_content(round_data.description),
                 questions_count=round_data.questions_count,
                 duration_minutes=round_data.duration_minutes,
@@ -565,6 +580,8 @@ async def list_my_experiences(
             "author_id": None if exp.is_anonymous else exp.author.id,
             "author_name": None if exp.is_anonymous else exp.author.name,
             "author_branch": None if exp.is_anonymous else exp.author.branch,
+            "author_college": None if exp.is_anonymous else (exp.author.college.name if exp.author.college else None),
+            "author_college_id": None if exp.is_anonymous else exp.author.college_id,
             "common_mistakes": exp.common_mistakes,
             "overall_experience": exp.overall_experience,
             "num_rounds": exp.num_rounds,
@@ -605,6 +622,8 @@ async def get_saved_experiences(
             "author_id": None if exp.is_anonymous else exp.author.id,
             "author_name": None if exp.is_anonymous else exp.author.name,
             "author_branch": None if exp.is_anonymous else exp.author.branch,
+            "author_college": None if exp.is_anonymous else (exp.author.college.name if exp.author.college else None),
+            "author_college_id": None if exp.is_anonymous else exp.author.college_id,
             "common_mistakes": exp.common_mistakes,
             "overall_experience": exp.overall_experience,
             "num_rounds": exp.num_rounds,

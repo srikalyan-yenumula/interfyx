@@ -20,15 +20,15 @@
 
                 <div class="hidden sm:ml-8 sm:flex sm:space-x-8 auth-required hidden">
                     <a href="/feed"
-                        class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                        class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-100 dark:hover:border-zinc-600 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
                         Experiences
                     </a>
                     <a href="/chat"
-                        class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                        class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-100 dark:hover:border-zinc-600 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
                         Messages
                     </a>
                     <a href="/admin" id="nav-admin-link"
-                        class="hidden border-transparent text-red-500 hover:border-red-300 hover:text-red-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                        class="hidden border-transparent text-red-500 hover:border-red-300 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 dark:hover:border-red-400 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
                         Moderation
                     </a>
                 </div>
@@ -59,7 +59,8 @@
                     <!-- Notification Bell -->
                     <div class="relative ml-2 mr-2">
                         <button id="notification-btn"
-                            class="relative p-1 rounded-full text-gray-400 hover:text-gray-500 dark:text-gray-300 dark:hover:text-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors">
+                            class="relative p-1 rounded-full text-gray-400 hover:text-gray-500 dark:text-gray-300 dark:hover:text-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors"
+                            aria-expanded="false" aria-haspopup="true">
                             <span class="sr-only">View notifications</span>
                             <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
                                 stroke="currentColor" aria-hidden="true">
@@ -105,8 +106,8 @@
                     <!-- Profile Dropdown -->
                     <div class="ml-3 relative group">
                         <button type="button"
-                            class="bg-white rounded-full flex text-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
-                            id="user-menu-button">
+                            class="bg-white dark:bg-zinc-900 rounded-full flex text-sm focus:outline-none focus:ring-2 focus:ring-offset-2 dark:ring-offset-zinc-900 focus:ring-primary-500"
+                            id="user-menu-button" aria-expanded="false" aria-haspopup="true">
                             <span class="sr-only">Open user menu</span>
                             <div
                                 class="h-8 w-8 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 font-bold border border-primary-200">

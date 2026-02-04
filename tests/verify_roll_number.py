@@ -9,6 +9,7 @@ from uuid import UUID
 sys.path.append(os.getcwd())
 
 from app.models.user import User, UserRole, ProfileVisibility
+from app.models.college import College
 from app.routers.auth import complete_onboarding
 from app.schemas.user import OnboardingSchema, UserProfilePublic
 from fastapi import HTTPException
@@ -35,6 +36,8 @@ async def verify():
     # 1. Create User
     user = User(id=uuid.uuid4(), email="student@test.com", name=None, onboarding_completed=False)
     db.add(user)
+    college = College(id=uuid.uuid4(), name="Test College", is_verified=True)
+    db.add(college)
     db.commit()
     
     # 2. Test Onboarding with Roll Number
@@ -43,6 +46,7 @@ async def verify():
     data = OnboardingSchema(
         name="Test Student",
         branch="CS",
+        college_id=college.id,
         batch_year=2025,
         role=UserRole.THIRD_YEAR,
         roll_number=" 21cs001 " # With spaces and lowercase

@@ -8,6 +8,8 @@ from sqlalchemy import desc, func, or_, and_
 from app.database import get_db
 from app.models.user import User
 from app.models.experience import InterviewExperience, SavedExperience
+from app.models.college import College, CollegeRequest, CollegeRequestStatus
+from pydantic import BaseModel
 from app.models.comment import Comment
 from app.models.message import Message
 from app.models.report import Report, AdminAction, ReportStatus, AdminActionType, TargetType
@@ -116,6 +118,7 @@ async def list_all_users(
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
     search: Optional[str] = Query(None),
+    college_id: Optional[UUID] = Query(None),
     admin: User = Depends(get_current_admin),
     db: Session = Depends(get_db)
 ):
@@ -124,6 +127,8 @@ async def list_all_users(
     
     if search:
         query = query.filter(User.email.ilike(f"%{search}%") | User.name.ilike(f"%{search}%"))
+    if college_id:
+        query = query.filter(User.college_id == college_id)
     
     total = query.count()
     users = query.order_by(desc(User.created_at)).offset(skip).limit(limit).all()
@@ -150,6 +155,7 @@ async def list_all_experiences(
     skip: int = Query(0, ge=0),
     limit: int = Query(50, ge=1, le=100),
     search: Optional[str] = Query(None),
+    college_id: Optional[UUID] = Query(None),
     admin: User = Depends(get_current_admin),
     db: Session = Depends(get_db)
 ):
@@ -161,6 +167,8 @@ async def list_all_experiences(
             InterviewExperience.company_name.ilike(f"%{search}%") | 
             InterviewExperience.job_role.ilike(f"%{search}%")
         )
+    if college_id:
+        query = query.join(User, InterviewExperience.user_id == User.id).filter(User.college_id == college_id)
     
     total = query.count()
     experiences = query.order_by(desc(InterviewExperience.created_at)).offset(skip).limit(limit).all()
@@ -308,6 +316,41 @@ async def admin_delete_experience(
     db.commit()
 
 
+@router.delete("/admin/comments/{comment_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def admin_delete_comment(
+    comment_id: UUID,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    """Remove a comment (admin only)."""
+    comment = db.query(Comment).filter(Comment.id == comment_id).first()
+    if not comment:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Comment not found"
+        )
+
+    experience = db.query(InterviewExperience).filter(
+        InterviewExperience.id == comment.experience_id
+    ).first()
+
+    reply_count = 0
+    if comment.parent_id is None:
+        replies = db.query(Comment).filter(Comment.parent_id == comment.id).all()
+        reply_count = len(replies)
+        for reply in replies:
+            db.delete(reply)
+
+    if experience:
+        decrement_by = 1 + reply_count
+        experience.comment_count = InterviewExperience.comment_count - decrement_by
+
+    log_admin_action(db, admin.id, AdminActionType.REMOVE_COMMENT, TargetType.COMMENT, comment_id)
+
+    db.delete(comment)
+    db.commit()
+
+
 @router.delete("/admin/chats/{message_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def admin_delete_chat(
     message_id: UUID,
@@ -438,6 +481,174 @@ async def list_flagged_content(
         })
     
     return flagged
+
+
+@router.get("/admin/college-requests")
+async def list_college_requests(
+    status_filter: Optional[str] = Query(None),
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    """List college requests submitted by users."""
+    query = db.query(CollegeRequest)
+    if status_filter:
+        try:
+            status_enum = CollegeRequestStatus(status_filter)
+            query = query.filter(CollegeRequest.status == status_enum)
+        except ValueError:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid status filter"
+            )
+
+    requests = query.order_by(desc(CollegeRequest.created_at)).all()
+    return [
+        {
+            "id": r.id,
+            "requested_name": r.requested_name,
+            "status": r.status,
+            "created_at": r.created_at,
+            "requester_id": r.requested_by_user_id,
+            "requester_name": r.requested_by_user.name if r.requested_by_user else None,
+            "requester_email": r.requested_by_user.email if r.requested_by_user else None
+        }
+        for r in requests
+    ]
+
+
+@router.get("/admin/colleges")
+async def list_colleges(
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    """List verified colleges."""
+    colleges = db.query(College).order_by(College.name.asc()).all()
+    return [
+        {
+            "id": c.id,
+            "name": c.name,
+            "is_verified": c.is_verified,
+            "created_at": c.created_at
+        }
+        for c in colleges
+    ]
+
+
+class CollegeCreate(BaseModel):
+    name: str
+
+
+@router.post("/admin/colleges", status_code=status.HTTP_201_CREATED)
+async def create_college(
+    data: CollegeCreate,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    """Create a new college."""
+    name = data.name.strip()
+    if len(name) < 2:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="College name too short")
+
+    existing = db.query(College).filter(College.name.ilike(name)).first()
+    if existing:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="College already exists")
+
+    college = College(name=name, is_verified=True)
+    db.add(college)
+    db.commit()
+    db.refresh(college)
+
+    return {
+        "id": college.id,
+        "name": college.name,
+        "is_verified": college.is_verified,
+        "created_at": college.created_at
+    }
+
+
+@router.delete("/admin/colleges/{college_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_college(
+    college_id: UUID,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    """Delete a college if no users are linked."""
+    college = db.query(College).filter(College.id == college_id).first()
+    if not college:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="College not found")
+
+    linked_users = db.query(User).filter(User.college_id == college_id).count()
+    if linked_users > 0:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Cannot delete college with linked users"
+        )
+
+    db.delete(college)
+    db.commit()
+
+
+class CollegeRequestApprove(BaseModel):
+    requested_name: Optional[str] = None
+
+
+@router.put("/admin/college-requests/{request_id}/approve")
+async def approve_college_request(
+    request_id: UUID,
+    data: Optional[CollegeRequestApprove] = None,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    """Approve a college request and add to verified colleges."""
+    request = db.query(CollegeRequest).filter(CollegeRequest.id == request_id).first()
+    if not request:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Request not found")
+
+    requested_name = request.requested_name
+    if data and data.requested_name:
+        requested_name = data.requested_name.strip()
+        if len(requested_name) < 2:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="College name too short")
+        request.requested_name = requested_name
+
+    request.status = CollegeRequestStatus.APPROVED
+
+    existing_college = db.query(College).filter(
+        College.name.ilike(requested_name)
+    ).first()
+    if not existing_college:
+        db.add(College(name=requested_name, is_verified=True))
+
+    db.commit()
+    db.refresh(request)
+
+    return {
+        "id": request.id,
+        "status": request.status,
+        "requested_name": request.requested_name
+    }
+
+
+@router.put("/admin/college-requests/{request_id}/reject")
+async def reject_college_request(
+    request_id: UUID,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    """Reject a college request."""
+    request = db.query(CollegeRequest).filter(CollegeRequest.id == request_id).first()
+    if not request:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Request not found")
+
+    request.status = CollegeRequestStatus.REJECTED
+    db.commit()
+    db.refresh(request)
+
+    return {
+        "id": request.id,
+        "status": request.status,
+        "requested_name": request.requested_name
+    }
 
 
 @router.put("/admin/unflag/{content_type}/{content_id}", status_code=status.HTTP_200_OK)

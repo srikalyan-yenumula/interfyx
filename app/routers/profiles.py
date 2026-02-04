@@ -57,6 +57,7 @@ async def get_user_profile(
             id=user.id,
             name=user.name,
             branch=user.branch,
+            college=user.college,
             batch_year=user.batch_year,
             role=user.role,
             profile_visibility=user.profile_visibility,
@@ -70,6 +71,7 @@ async def get_user_profile(
             id=user.id,
             # name is defaulted to "Anonymous User" in schema and NOT passed here
             branch=user.branch,
+            college=user.college,
             batch_year=user.batch_year,
             role=user.role,
             profile_visibility=user.profile_visibility,
@@ -88,8 +90,6 @@ async def update_own_profile(
     """Update own profile."""
     if data.name is not None:
         current_user.name = data.name
-    if data.branch is not None:
-        current_user.branch = data.branch
     if data.profile_visibility is not None:
         current_user.profile_visibility = data.profile_visibility
     
@@ -106,6 +106,7 @@ async def update_own_profile(
         "id": current_user.id,
         "name": current_user.name,
         "branch": current_user.branch,
+        "college": current_user.college,
         "batch_year": current_user.batch_year,
         "role": current_user.role,
         "profile_visibility": current_user.profile_visibility,

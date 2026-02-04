@@ -32,6 +32,14 @@
                     class="border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 hover:border-gray-300 dark:hover:border-zinc-600 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
                     Flagged Content
                 </button>
+                <button id="tab-college-requests"
+                    class="border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 hover:border-gray-300 dark:hover:border-zinc-600 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+                    College Requests
+                </button>
+                <button id="tab-colleges"
+                    class="border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 hover:border-gray-300 dark:hover:border-zinc-600 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+                    Colleges
+                </button>
                 <button id="tab-audit"
                     class="border-transparent text-gray-500 hover:text-gray-700 dark:hover:text-gray-300 hover:border-gray-300 dark:hover:border-zinc-600 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
                     Audit Log
@@ -50,6 +58,19 @@
 
         <!-- Users Section -->
         <div id="section-users" class="space-y-4 hidden">
+            <div class="bg-white dark:bg-zinc-900 shadow sm:rounded-lg p-4 transition-colors">
+                <div class="flex flex-col md:flex-row md:items-center gap-3">
+                    <label class="text-sm text-gray-600 dark:text-gray-300">Filter by college</label>
+                    <select id="users-college-filter"
+                        class="w-full md:max-w-sm px-3 py-2 border border-gray-300 dark:border-zinc-600 dark:bg-zinc-800 dark:text-gray-100 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500">
+                        <option value="">All colleges</option>
+                    </select>
+                    <button id="users-college-clear"
+                        class="px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 dark:hover:bg-zinc-700 rounded-md">
+                        Clear
+                    </button>
+                </div>
+            </div>
             <div class="bg-white dark:bg-zinc-900 shadow overflow-hidden sm:rounded-lg transition-colors">
                 <table class="min-w-full divide-y divide-gray-200 dark:divide-zinc-700">
                     <thead class="bg-gray-50 dark:bg-zinc-800">
@@ -81,6 +102,19 @@
 
         <!-- Experiences Section -->
         <div id="section-experiences" class="space-y-4 hidden">
+            <div class="bg-white dark:bg-zinc-900 shadow sm:rounded-lg p-4 transition-colors">
+                <div class="flex flex-col md:flex-row md:items-center gap-3">
+                    <label class="text-sm text-gray-600 dark:text-gray-300">Filter by college</label>
+                    <select id="experiences-college-filter"
+                        class="w-full md:max-w-sm px-3 py-2 border border-gray-300 dark:border-zinc-600 dark:bg-zinc-800 dark:text-gray-100 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500">
+                        <option value="">All colleges</option>
+                    </select>
+                    <button id="experiences-college-clear"
+                        class="px-3 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 bg-gray-100 dark:bg-zinc-800 hover:bg-gray-200 dark:hover:bg-zinc-700 rounded-md">
+                        Clear
+                    </button>
+                </div>
+            </div>
             <div class="bg-white dark:bg-zinc-900 shadow overflow-x-auto sm:rounded-lg transition-colors">
                 <table class="min-w-full divide-y divide-gray-200 dark:divide-zinc-700">
                     <thead class="bg-gray-50 dark:bg-zinc-800">
@@ -143,6 +177,34 @@
             <div class="bg-white dark:bg-zinc-900 shadow overflow-hidden sm:rounded-md transition-colors">
                 <ul id="flagged-list" class="divide-y divide-gray-200 dark:divide-zinc-700">
                     <!-- Flagged items injected here -->
+                </ul>
+            </div>
+        </div>
+
+        <!-- College Requests Section -->
+        <div id="section-college-requests" class="space-y-4 hidden">
+            <div class="bg-white dark:bg-zinc-900 shadow overflow-hidden sm:rounded-md transition-colors">
+                <ul id="college-requests-list" class="divide-y divide-gray-200 dark:divide-zinc-700">
+                    <!-- College requests injected here -->
+                </ul>
+            </div>
+        </div>
+
+        <!-- Colleges Section -->
+        <div id="section-colleges" class="space-y-4 hidden">
+            <div class="bg-white dark:bg-zinc-900 shadow sm:rounded-md p-4 transition-colors">
+                <div class="flex flex-col md:flex-row md:items-center gap-3">
+                    <input id="new-college-name" type="text" placeholder="Add college name"
+                        class="w-full md:flex-1 px-3 py-2 border border-gray-300 dark:border-zinc-600 dark:bg-zinc-800 dark:text-gray-100 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500">
+                    <button id="add-college-btn"
+                        class="px-4 py-2 text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 rounded-md">
+                        Add College
+                    </button>
+                </div>
+            </div>
+            <div class="bg-white dark:bg-zinc-900 shadow overflow-hidden sm:rounded-md transition-colors">
+                <ul id="colleges-list" class="divide-y divide-gray-200 dark:divide-zinc-700">
+                    <!-- Colleges injected here -->
                 </ul>
             </div>
         </div>
@@ -224,18 +286,46 @@
 
 {% block scripts %}
 <script>
-    document.addEventListener('DOMContentLoaded', () => {
+    document.addEventListener('DOMContentLoaded', async () => {
         Auth.requireAuth();
         // Check if admin
-        const userInfo = JSON.parse(localStorage.getItem('user_info') || '{}');
+        let userInfo = JSON.parse(localStorage.getItem('user_info') || '{}');
+        if (!userInfo.id) {
+            userInfo = await Auth.fetchProfile() || {};
+        }
         if (!userInfo.is_admin) {
             UI.showToast('Access denied', 'error');
             setTimeout(() => window.location.href = '/feed', 1000);
             return;
         }
 
+        const parseError = async (res, fallback = 'Request failed') => {
+            try {
+                const data = await res.json();
+                return data.detail || data.message || fallback;
+            } catch (e) {
+                return fallback;
+            }
+        };
+
+        const setListMessage = (listEl, message) => {
+            if (!listEl) return;
+            listEl.innerHTML = `<li class="p-4 text-center text-gray-500 dark:text-gray-400">${message}</li>`;
+        };
+
+        const setTableMessage = (tbodyEl, message, colSpan = 5) => {
+            if (!tbodyEl) return;
+            tbodyEl.innerHTML = `
+                <tr>
+                    <td class="px-6 py-4 text-center text-sm text-gray-500 dark:text-gray-400" colspan="${colSpan}">
+                        ${message}
+                    </td>
+                </tr>
+            `;
+        };
+
         // Tabs Logic
-        const tabs = ['reports', 'users', 'experiences', 'chats', 'flagged', 'audit'];
+        const tabs = ['reports', 'users', 'experiences', 'chats', 'flagged', 'college-requests', 'colleges', 'audit'];
         tabs.forEach(t => {
             document.getElementById(`tab-${t}`).onclick = () => {
                 tabs.forEach(x => {
@@ -261,23 +351,56 @@
             if (section === 'experiences') fetchExperiences();
             if (section === 'chats') fetchChats();
             if (section === 'flagged') fetchFlagged();
+            if (section === 'college-requests') fetchCollegeRequests();
+            if (section === 'colleges') fetchColleges();
             if (section === 'audit') fetchAudit();
+        };
+
+        const loadCollegeFilters = async () => {
+            const usersSelect = document.getElementById('users-college-filter');
+            const expSelect = document.getElementById('experiences-college-filter');
+            if (!usersSelect && !expSelect) return;
+
+            try {
+                const res = await fetch('/api/admin/colleges', { headers: Auth.getHeaders() });
+                if (!res.ok) {
+                    const msg = await parseError(res, 'Failed to load colleges');
+                    UI.showToast(msg, 'error');
+                    return;
+                }
+                const data = await res.json();
+                const items = Array.isArray(data) ? data : [];
+                const optionsHtml = items.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+                if (usersSelect) {
+                    usersSelect.innerHTML = `<option value="">All colleges</option>${optionsHtml}`;
+                }
+                if (expSelect) {
+                    expSelect.innerHTML = `<option value="">All colleges</option>${optionsHtml}`;
+                }
+            } catch (e) {
+                UI.showToast('Error loading colleges', 'error');
+            }
         };
 
         // Users
         const fetchUsers = async () => {
             try {
-                const res = await fetch('/api/admin/users', { headers: Auth.getHeaders() });
+                const collegeId = document.getElementById('users-college-filter')?.value || '';
+                const params = new URLSearchParams();
+                if (collegeId) params.set('college_id', collegeId);
+                const url = params.toString() ? `/api/admin/users?${params}` : '/api/admin/users';
+                const res = await fetch(url, { headers: Auth.getHeaders() });
                 const list = document.getElementById('users-list');
                 list.innerHTML = '';
                 if (res.ok) {
                     const data = await res.json();
-                    data.items.forEach(u => {
+                    const items = Array.isArray(data.items) ? data.items : [];
+                    items.forEach(u => {
                         const tr = document.createElement('tr');
                         tr.innerHTML = `
                             <td class="px-6 py-4 whitespace-nowrap">
                                 <div class="text-sm font-medium text-gray-900 dark:text-gray-100">
-                                    <a href="/admin/users/${u.id}" class="hover:underline text-primary-600 dark:text-primary-400 font-semibold">${u.name}</a>
+                                    <a href="/admin/users/${u.id}" class="hover:underline text-primary-600 dark:text-primary-400 font-semibold">${u.name || 'Unknown'}</a>
                                 </div>
                                 <div class="text-sm text-gray-500 dark:text-gray-400">${u.email}</div>
                             </td>
@@ -290,7 +413,7 @@
                                 ${u.is_admin ? 'Admin' : 'Student'}
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                                ${UI.formatDateRelative(u.created_at)}
+                                ${UI.formatDateRelative(u.created_at) || 'N/A'}
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                 <button class="text-indigo-600 hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-300 btn-suspend" data-id="${u.id}" data-suspended="${u.is_suspended}">
@@ -301,19 +424,33 @@
                         tr.querySelector('.btn-suspend').onclick = (e) => handleDeleteContent('user', e.target.dataset.id, e.target.closest('tr'));
                         list.appendChild(tr);
                     });
+                    if (items.length === 0) {
+                        setTableMessage(list, 'No users found', 5);
+                    }
+                } else {
+                    setTableMessage(list, await parseError(res, 'Failed to load users'), 5);
                 }
-            } catch (e) { UI.showToast('Error loading users', 'error'); }
+            } catch (e) {
+                const list = document.getElementById('users-list');
+                setTableMessage(list, 'Error loading users', 5);
+                UI.showToast('Error loading users', 'error');
+            }
         };
 
         // Experiences
         const fetchExperiences = async () => {
             try {
-                const res = await fetch('/api/admin/experiences', { headers: Auth.getHeaders() });
+                const collegeId = document.getElementById('experiences-college-filter')?.value || '';
+                const params = new URLSearchParams();
+                if (collegeId) params.set('college_id', collegeId);
+                const url = params.toString() ? `/api/admin/experiences?${params}` : '/api/admin/experiences';
+                const res = await fetch(url, { headers: Auth.getHeaders() });
                 const list = document.getElementById('experiences-list');
                 list.innerHTML = '';
                 if (res.ok) {
                     const data = await res.json();
-                    data.items.forEach(e => {
+                    const items = Array.isArray(data.items) ? data.items : [];
+                    items.forEach(e => {
                         const tr = document.createElement('tr');
                         tr.innerHTML = `
                             <td class="px-6 py-4 whitespace-nowrap">
@@ -325,10 +462,10 @@
                                 <div class="text-sm text-gray-500 dark:text-gray-400">${e.job_role}</div>
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                                ${e.author_name}
+                                ${e.author_name || 'Unknown'}
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                                ${UI.formatDateRelative(e.created_at)}
+                                ${UI.formatDateRelative(e.created_at) || 'N/A'}
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                 <button class="text-red-600 hover:text-red-900 btn-delete" data-id="${e.id}">Delete</button>
@@ -337,8 +474,17 @@
                         tr.querySelector('.btn-delete').onclick = (evt) => handleDeleteContent('experience', evt.target.dataset.id, evt.target.closest('tr'));
                         list.appendChild(tr);
                     });
+                    if (items.length === 0) {
+                        setTableMessage(list, 'No experiences found', 4);
+                    }
+                } else {
+                    setTableMessage(list, await parseError(res, 'Failed to load experiences'), 4);
                 }
-            } catch (e) { UI.showToast('Error loading experiences', 'error'); }
+            } catch (e) {
+                const list = document.getElementById('experiences-list');
+                setTableMessage(list, 'Error loading experiences', 4);
+                UI.showToast('Error loading experiences', 'error');
+            }
         };
 
         // Chats
@@ -349,20 +495,21 @@
                 list.innerHTML = '';
                 if (res.ok) {
                     const data = await res.json();
-                    data.items.forEach(c => {
+                    const items = Array.isArray(data.items) ? data.items : [];
+                    items.forEach(c => {
                         const tr = document.createElement('tr');
                         tr.innerHTML = `
                             <td class="px-6 py-4 text-sm text-gray-500 dark:text-gray-400 max-w-xs truncate" title="${c.content}">
                                 ${c.content}
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                                ${c.sender_name}
+                                ${c.sender_name || 'Unknown'}
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                                ${c.receiver_name}
+                                ${c.receiver_name || 'Unknown'}
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                                ${UI.formatDateRelative(c.created_at)}
+                                ${UI.formatDateRelative(c.created_at) || 'N/A'}
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                 <button class="text-red-600 hover:text-red-900 btn-delete" data-id="${c.id}">Delete</button>
@@ -371,8 +518,17 @@
                         tr.querySelector('.btn-delete').onclick = (evt) => handleDeleteContent('chat', evt.target.dataset.id, evt.target.closest('tr'));
                         list.appendChild(tr);
                     });
+                    if (items.length === 0) {
+                        setTableMessage(list, 'No chats found', 5);
+                    }
+                } else {
+                    setTableMessage(list, await parseError(res, 'Failed to load chats'), 5);
                 }
-            } catch (e) { UI.showToast('Error loading chats', 'error'); }
+            } catch (e) {
+                const list = document.getElementById('chats-list');
+                setTableMessage(list, 'Error loading chats', 5);
+                UI.showToast('Error loading chats', 'error');
+            }
         };
 
         // Reports
@@ -384,22 +540,26 @@
 
                 if (res.ok) {
                     const data = await res.json();
-                    if (data.length === 0) list.innerHTML = '<li class="p-4 text-center text-gray-500 dark:text-gray-400">No pending reports</li>';
+                    const items = Array.isArray(data) ? data : [];
+                    if (items.length === 0) {
+                        setListMessage(list, 'No pending reports');
+                        return;
+                    }
 
-                    data.forEach(r => {
+                    items.forEach(r => {
                         const li = document.createElement('li');
                         li.className = 'p-4 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors';
                         li.innerHTML = `
                             <div class="flex items-center justify-between">
                                 <div>
                                     <p class="text-sm font-medium text-primary-600 dark:text-primary-400 truncate">
-                                        Reported ${r.target_type} (ID: ${r.target_id})
+                                        Reported ${r.target_type || 'content'} (ID: ${r.target_id || 'N/A'})
                                     </p>
                                     <p class="text-sm text-gray-500 dark:text-gray-300">
-                                        Reason: ${r.reason}
+                                        Reason: ${r.reason || 'N/A'}
                                     </p>
                                     <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">
-                                        By: ${r.reporter_name} • ${UI.formatDateRelative(r.created_at)}
+                                        By: ${r.reporter_name || 'Unknown'} - ${UI.formatDateRelative(r.created_at) || 'N/A'}
                                     </p>
                                 </div>
                                 <div class="flex space-x-2">
@@ -415,8 +575,14 @@
 
                         list.appendChild(li);
                     });
+                } else {
+                    setListMessage(list, await parseError(res, 'Failed to load reports'));
                 }
-            } catch (e) { UI.showToast('Error loading reports', 'error'); }
+            } catch (e) {
+                const list = document.getElementById('reports-list');
+                setListMessage(list, 'Error loading reports');
+                UI.showToast('Error loading reports', 'error');
+            }
         };
 
         // Flagged
@@ -428,25 +594,30 @@
 
                 if (res.ok) {
                     const data = await res.json();
-                    if (data.length === 0) list.innerHTML = '<li class="p-4 text-center text-gray-500 dark:text-gray-400">No flagged content</li>';
+                    const items = Array.isArray(data) ? data : [];
+                    if (items.length === 0) {
+                        setListMessage(list, 'No flagged content');
+                        return;
+                    }
 
-                    data.forEach(f => {
+                    items.forEach(f => {
+                        const reasons = Array.isArray(f.flagged_reasons) ? f.flagged_reasons : [];
                         const li = document.createElement('li');
                         li.className = 'p-4 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors';
                         li.innerHTML = `
                              <div class="flex items-center justify-between">
                                 <div>
                                     <p class="text-sm font-medium text-red-600 dark:text-red-400 truncate">
-                                        Flagged ${f.content_type}
+                                        Flagged ${f.content_type || 'content'}
                                     </p>
                                     <p class="text-sm text-gray-500 dark:text-gray-300 italic">
-                                        "${f.content_preview}"
+                                        "${f.content_preview || 'Content unavailable'}"
                                     </p>
                                     <div class="flex gap-1 mt-1">
-                                        ${f.flagged_reasons.map(r => `<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300">${r}</span>`).join('')}
+                                        ${reasons.map(r => `<span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-medium bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300">${r}</span>`).join('')}
                                     </div>
                                     <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">
-                                        Author: ${f.author_name}
+                                        Author: ${f.author_name || 'Unknown'}
                                     </p>
                                 </div>
                                 <div class="flex space-x-2">
@@ -461,8 +632,197 @@
 
                         list.appendChild(li);
                     });
+                } else {
+                    setListMessage(list, await parseError(res, 'Failed to load flagged content'));
                 }
-            } catch (e) { UI.showToast('Error loading flagged content', 'error'); }
+            } catch (e) {
+                const list = document.getElementById('flagged-list');
+                setListMessage(list, 'Error loading flagged content');
+                UI.showToast('Error loading flagged content', 'error');
+            }
+        };
+
+        // College Requests
+        const fetchCollegeRequests = async () => {
+            try {
+                const res = await fetch('/api/admin/college-requests', { headers: Auth.getHeaders() });
+                const list = document.getElementById('college-requests-list');
+                list.innerHTML = '';
+
+                if (res.ok) {
+                    const data = await res.json();
+                    const items = Array.isArray(data) ? data : [];
+                    if (items.length === 0) {
+                        setListMessage(list, 'No college requests');
+                        return;
+                    }
+
+                    items.forEach(r => {
+                        const requestedName = r.requested_name || 'Unknown';
+                        const statusText = String(r.status || '').toLowerCase();
+                        const isPending = statusText === 'pending';
+                        const li = document.createElement('li');
+                        li.className = 'p-4 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors';
+                        li.innerHTML = `
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-900 dark:text-gray-100">
+                                        ${requestedName}
+                                    </p>
+                                    <p class="text-xs text-gray-500 dark:text-gray-400 mt-1">
+                                        Requested by: ${r.requester_name || 'Unknown'} (${r.requester_email || 'N/A'})
+                                    </p>
+                                    <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">
+                                        Status: ${statusText || 'unknown'} - ${UI.formatDateRelative(r.created_at) || 'N/A'}
+                                    </p>
+                                </div>
+                                <div class="flex space-x-2">
+                                    ${isPending ? `<button class="text-xs bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-300 px-2 py-1 rounded hover:bg-green-200 dark:hover:bg-green-900/50 btn-approve" data-id="${r.id}" data-name="${requestedName.replace(/"/g, '&quot;')}">Approve</button>` : ''}
+                                    ${isPending ? `<button class="text-xs bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300 px-2 py-1 rounded hover:bg-red-200 dark:hover:bg-red-900/50 btn-reject" data-id="${r.id}">Reject</button>` : ''}
+                                </div>
+                            </div>
+                        `;
+                        const approveBtn = li.querySelector('.btn-approve');
+                        const rejectBtn = li.querySelector('.btn-reject');
+                        if (approveBtn) {
+                            approveBtn.onclick = () => handleCollegeRequestAction('approve', r.id, li, approveBtn.dataset.name || '');
+                        }
+                        if (rejectBtn) {
+                            rejectBtn.onclick = () => handleCollegeRequestAction('reject', r.id, li);
+                        }
+                        list.appendChild(li);
+                    });
+                } else {
+                    setListMessage(list, await parseError(res, 'Failed to load college requests'));
+                }
+            } catch (e) {
+                const list = document.getElementById('college-requests-list');
+                setListMessage(list, 'Error loading college requests');
+                UI.showToast('Error loading college requests', 'error');
+            }
+        };
+
+        // Colleges
+        const fetchColleges = async () => {
+            try {
+                const res = await fetch('/api/admin/colleges', { headers: Auth.getHeaders() });
+                const list = document.getElementById('colleges-list');
+                list.innerHTML = '';
+
+                if (res.ok) {
+                    const data = await res.json();
+                    const items = Array.isArray(data) ? data : [];
+                    if (items.length === 0) {
+                        setListMessage(list, 'No colleges found');
+                        return;
+                    }
+
+                    items.forEach(c => {
+                        const li = document.createElement('li');
+                        li.className = 'p-4 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors';
+                        li.innerHTML = `
+                            <div class="flex items-center justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-900 dark:text-gray-100">${c.name}</p>
+                                    <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">${UI.formatDateRelative(c.created_at) || 'N/A'}</p>
+                                </div>
+                                <div class="flex space-x-2">
+                                    <button class="text-xs bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300 px-2 py-1 rounded hover:bg-red-200 dark:hover:bg-red-900/50 btn-delete-college" data-id="${c.id}">
+                                        Delete
+                                    </button>
+                                </div>
+                            </div>
+                        `;
+                        li.querySelector('.btn-delete-college').onclick = () => deleteCollege(c.id);
+                        list.appendChild(li);
+                    });
+                } else {
+                    setListMessage(list, await parseError(res, 'Failed to load colleges'));
+                }
+            } catch (e) {
+                const list = document.getElementById('colleges-list');
+                setListMessage(list, 'Error loading colleges');
+                UI.showToast('Error loading colleges', 'error');
+            }
+        };
+
+        const addCollege = async () => {
+            const input = document.getElementById('new-college-name');
+            const name = input.value.trim();
+            if (name.length < 2) {
+                UI.showToast('College name must be at least 2 characters', 'error');
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/admin/colleges', {
+                    method: 'POST',
+                    headers: Auth.getHeaders(),
+                    body: JSON.stringify({ name })
+                });
+                if (res.ok) {
+                    UI.showToast('College added', 'success');
+                    input.value = '';
+                    fetchColleges();
+                } else {
+                    UI.showToast(await parseError(res, 'Failed to add college'), 'error');
+                }
+            } catch (e) { UI.showToast('Failed to add college', 'error'); }
+        };
+
+        const addCollegeBtn = document.getElementById('add-college-btn');
+        if (addCollegeBtn) {
+            addCollegeBtn.onclick = addCollege;
+        }
+
+        const deleteCollege = async (collegeId) => {
+            if (!confirm('Delete this college?')) return;
+            try {
+                const res = await fetch(`/api/admin/colleges/${collegeId}`, {
+                    method: 'DELETE',
+                    headers: Auth.getHeaders()
+                });
+                if (res.ok) {
+                    UI.showToast('College deleted', 'success');
+                    fetchColleges();
+                } else {
+                    UI.showToast(await parseError(res, 'Failed to delete college'), 'error');
+                }
+            } catch (e) { UI.showToast('Failed to delete college', 'error'); }
+        };
+
+        const handleCollegeRequestAction = async (action, requestId, rowElem, requestedName = '') => {
+            if (action === 'approve') {
+                const updatedName = prompt('Edit college name before approval:', requestedName || '');
+                if (updatedName === null) return; // cancelled
+                requestedName = updatedName.trim();
+                if (requestedName.length < 2) {
+                    UI.showToast('College name must be at least 2 characters', 'error');
+                    return;
+                }
+            } else {
+                const confirmText = 'Reject this college request?';
+                if (!confirm(confirmText)) return;
+            }
+
+            try {
+                const res = await fetch(`/api/admin/college-requests/${requestId}/${action}`, {
+                    method: 'PUT',
+                    headers: Auth.getHeaders(),
+                    body: action === 'approve' ? JSON.stringify({ requested_name: requestedName }) : null
+                });
+                if (res.ok) {
+                    UI.showToast(`Request ${action}d`, 'success');
+                    if (rowElem) {
+                        // Reload list for accurate status
+                        fetchCollegeRequests();
+                    }
+                } else {
+                    UI.showToast(await parseError(res, 'Action failed'), 'error');
+                }
+            } catch (e) {
+                UI.showToast('Action failed', 'error');
+            }
         };
 
         // Audit
@@ -474,18 +834,29 @@
 
                 if (res.ok) {
                     const data = await res.json();
-                    data.forEach(a => {
+                    const items = Array.isArray(data) ? data : [];
+                    if (items.length === 0) {
+                        setTableMessage(list, 'No audit entries found', 4);
+                        return;
+                    }
+                    items.forEach(a => {
                         const tr = document.createElement('tr');
                         tr.innerHTML = `
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">${UI.formatDateRelative(a.created_at)}</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">${a.admin_name}</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400 capitalize">${a.action_type.replace('_', ' ')}</td>
-                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">${a.target_type}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">${UI.formatDateRelative(a.created_at) || 'N/A'}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 dark:text-gray-100">${a.admin_name || 'Unknown'}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400 capitalize">${(a.action_type || '').replace('_', ' ')}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">${a.target_type || 'N/A'}</td>
                         `;
                         list.appendChild(tr);
                     });
+                } else {
+                    setTableMessage(list, await parseError(res, 'Failed to load audit log'), 4);
                 }
-            } catch (e) { UI.showToast('Error loading audit log', 'error'); }
+            } catch (e) {
+                const list = document.getElementById('audit-list');
+                setTableMessage(list, 'Error loading audit log', 4);
+                UI.showToast('Error loading audit log', 'error');
+            }
         };
 
         // Actions
@@ -500,6 +871,8 @@
                     UI.showToast('Report updated', 'success');
                     if (rowElem) rowElem.remove();
                     else fetchReports();
+                } else {
+                    UI.showToast(await parseError(res, 'Failed to update report'), 'error');
                 }
             } catch (e) { UI.showToast('Error', 'error'); }
         };
@@ -507,19 +880,34 @@
         const handleModeration = async (dataset, rowElem) => {
             if (confirm('Are you sure you want to remove this content?')) {
                 // Delete the content (experience/chat) - suppress refresh
-                await handleDeleteContent(dataset.type, dataset.id, null, true);
-                // Resolve the report (remove the report row)
-                await requestUpdateReport(dataset.rid, 'resolved', rowElem);
+                const deleted = await handleDeleteContent(dataset.type, dataset.id, null, true);
+                if (deleted) {
+                    // Resolve the report (remove the report row)
+                    await requestUpdateReport(dataset.rid, 'resolved', rowElem);
+                }
             }
         };
 
         const handleDeleteContent = async (type, id, rowElem, suppressRefresh = false) => {
-            let endpoint = type === 'experience' ? `/api/admin/experiences/${id}` : `/api/admin/chats/${id}`;
-            // If user type, it's suspend
-            if (type === 'user') endpoint = `/api/admin/users/${id}/suspend`;
-
+            const normalizedType = String(type || '').toLowerCase();
+            let endpoint = null;
             let method = 'DELETE';
-            if (type === 'user') method = 'PUT';
+
+            if (normalizedType === 'experience') {
+                endpoint = `/api/admin/experiences/${id}`;
+            } else if (normalizedType === 'comment') {
+                endpoint = `/api/admin/comments/${id}`;
+            } else if (normalizedType === 'chat' || normalizedType === 'message') {
+                endpoint = `/api/admin/chats/${id}`;
+            } else if (normalizedType === 'user') {
+                endpoint = `/api/admin/users/${id}/suspend`;
+                method = 'PUT';
+            }
+
+            if (!endpoint) {
+                UI.showToast('Unsupported content type', 'error');
+                return false;
+            }
 
             try {
                 const res = await fetch(endpoint, {
@@ -529,7 +917,7 @@
                 if (res.ok) {
                     UI.showToast('Action successful', 'success');
 
-                    if (type === 'user' && rowElem) {
+                    if (normalizedType === 'user' && rowElem) {
                         // Toggle suspend status locally for immediate feedback
                         // But since we have a toggle button, re-fetching might be safer 
                         // OR we blindly toggle the UI if we know what it was.
@@ -554,11 +942,21 @@
                         rowElem.remove();
                     } else if (!suppressRefresh) {
                         // Fallback
-                        const active = document.querySelector('nav button.text-primary-600').id.replace('tab-', '');
-                        loadSection(active);
+                        const activeBtn = document.querySelector('nav button.text-primary-600');
+                        if (activeBtn) {
+                            const active = activeBtn.id.replace('tab-', '');
+                            loadSection(active);
+                        }
                     }
+                    return true;
+                } else {
+                    UI.showToast(await parseError(res, 'Action failed'), 'error');
+                    return false;
                 }
-            } catch (e) { UI.showToast('Action failed', 'error'); }
+            } catch (e) {
+                UI.showToast('Action failed', 'error');
+                return false;
+            }
         };
 
         const handleUnflag = async (type, id, rowElem) => {
@@ -571,11 +969,38 @@
                     UI.showToast('Content approved', 'success');
                     if (rowElem) rowElem.remove();
                     else fetchFlagged();
+                } else {
+                    UI.showToast(await parseError(res, 'Failed to unflag content'), 'error');
                 }
             } catch (e) { UI.showToast('Error', 'error'); }
         };
 
         // Initial
+        const usersCollegeFilter = document.getElementById('users-college-filter');
+        const usersCollegeClear = document.getElementById('users-college-clear');
+        if (usersCollegeFilter) {
+            usersCollegeFilter.onchange = () => fetchUsers();
+        }
+        if (usersCollegeClear) {
+            usersCollegeClear.onclick = () => {
+                if (usersCollegeFilter) usersCollegeFilter.value = '';
+                fetchUsers();
+            };
+        }
+
+        const experiencesCollegeFilter = document.getElementById('experiences-college-filter');
+        const experiencesCollegeClear = document.getElementById('experiences-college-clear');
+        if (experiencesCollegeFilter) {
+            experiencesCollegeFilter.onchange = () => fetchExperiences();
+        }
+        if (experiencesCollegeClear) {
+            experiencesCollegeClear.onclick = () => {
+                if (experiencesCollegeFilter) experiencesCollegeFilter.value = '';
+                fetchExperiences();
+            };
+        }
+
+        loadCollegeFilters();
         loadSection('reports');
 
         // Global view experience function
@@ -623,7 +1048,7 @@
                                 <div class="space-y-4">
                                     ${data.rounds.map(r => `
                                         <div class="bg-gray-50 dark:bg-zinc-800 p-3 rounded-md transition-colors">
-                                            <p class="font-semibold text-primary-700 dark:text-primary-400">Round ${r.round_number}: ${r.round_type}</p>
+                                            <p class="font-semibold text-primary-700 dark:text-primary-400">Round ${r.round_number}: ${(r.round_type === 'other' && r.round_name) ? r.round_name : r.round_type}</p>
                                             <p class="mt-2 text-gray-800 dark:text-gray-300 whitespace-pre-wrap leading-relaxed line-clamp-4" title="${r.description}">${r.description}</p>
                                         </div>
                                     `).join('')}

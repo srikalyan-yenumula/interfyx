@@ -52,7 +52,7 @@
 </head>
 
 <body
-    class="bg-gray-50 text-gray-900 dark:bg-zinc-950 dark:text-gray-100 flex flex-col min-h-screen transition-colors duration-200">
+    class="bg-gray-50 text-gray-900 dark:bg-zinc-950 dark:text-gray-100 flex flex-col min-h-screen pb-[env(safe-area-inset-bottom)] transition-colors duration-200">
 
     <!-- Navigation -->
     {% block navbar %}
@@ -72,15 +72,15 @@
 
                     <div class="hidden sm:ml-8 sm:flex sm:space-x-8 auth-required hidden">
                         <a href="/feed"
-                            class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                            class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-100 dark:hover:border-zinc-600 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
                             Experiences
                         </a>
                         <a href="/chat"
-                            class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                            class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 dark:text-gray-300 dark:hover:text-gray-100 dark:hover:border-zinc-600 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
                             Messages
                         </a>
                         <a href="/admin" id="nav-admin-link"
-                            class="hidden border-transparent text-red-500 hover:border-red-300 hover:text-red-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                            class="hidden border-transparent text-red-500 hover:border-red-300 hover:text-red-700 dark:text-red-400 dark:hover:text-red-300 dark:hover:border-red-400 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
                             Moderation
                         </a>
                     </div>
@@ -110,8 +110,9 @@
 
                         <!-- Notification Bell -->
                         <div class="relative ml-2 mr-2">
-                            <button id="notification-btn"
-                                class="relative p-1 rounded-full text-gray-400 hover:text-gray-500 dark:text-gray-300 dark:hover:text-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors">
+                        <button id="notification-btn"
+                            class="relative p-1 rounded-full text-gray-400 hover:text-gray-500 dark:text-gray-300 dark:hover:text-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors"
+                            aria-expanded="false" aria-haspopup="true">
                                 <span class="sr-only">View notifications</span>
                                 <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
                                     stroke="currentColor" aria-hidden="true">
@@ -159,8 +160,8 @@
                         <!-- Profile Dropdown -->
                         <div class="ml-3 relative group">
                             <button type="button"
-                                class="bg-white rounded-full flex text-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
-                                id="user-menu-button">
+                                class="bg-white dark:bg-zinc-900 rounded-full flex text-sm focus:outline-none focus:ring-2 focus:ring-offset-2 dark:ring-offset-zinc-900 focus:ring-primary-500"
+                                id="user-menu-button" aria-expanded="false" aria-haspopup="true">
                                 <span class="sr-only">Open user menu</span>
                                 <div
                                     class="h-8 w-8 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 font-bold border border-primary-200">
@@ -207,8 +208,8 @@
                 <!-- Left: Profile -->
                 <div class="relative flex-shrink-0">
                     <button type="button"
-                        class="bg-white rounded-full flex text-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500"
-                        id="mobile-user-menu-button">
+                        class="bg-white dark:bg-zinc-900 rounded-full flex text-sm focus:outline-none focus:ring-2 focus:ring-offset-2 dark:ring-offset-zinc-900 focus:ring-primary-500"
+                        id="mobile-user-menu-button" aria-expanded="false" aria-haspopup="true">
                         <span class="sr-only">Open user menu</span>
                         <div
                             class="h-8 w-8 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 font-bold border border-primary-200">
@@ -218,18 +219,18 @@
 
                     <!-- Dropdown menu -->
                     <div id="mobile-user-menu-dropdown"
-                        class="origin-top-left absolute left-0 mt-2 w-48 rounded-md shadow-lg py-1 bg-white ring-1 ring-black ring-opacity-5 focus:outline-none hidden z-50"
+                        class="origin-top-left absolute left-0 mt-2 w-48 rounded-md shadow-lg py-1 bg-white dark:bg-zinc-900 dark:text-gray-200 ring-1 ring-black ring-opacity-5 dark:ring-zinc-700 focus:outline-none hidden z-50"
                         role="menu">
                         <a href="#" id="mobile-nav-profile-link"
-                            class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Your Profile</a>
-                        <a href="/saved" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Saved
+                            class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-zinc-800">Your Profile</a>
+                        <a href="/saved" class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-zinc-800">Saved
                             Experiences</a>
-                        <a href="/my-experiences" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">My
+                        <a href="/my-experiences" class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-zinc-800">My
                             Experiences</a>
                         <a href="/admin" id="mobile-nav-admin-link"
-                            class="hidden block px-4 py-2 text-sm text-red-600 hover:bg-gray-100 font-medium">Moderation</a>
+                            class="hidden block px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-gray-100 dark:hover:bg-zinc-800 font-medium">Moderation</a>
                         <a href="#" id="mobile-btn-logout"
-                            class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">Sign out</a>
+                            class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-zinc-800">Sign out</a>
                     </div>
                 </div>
 
@@ -266,7 +267,8 @@
                     <!-- Notifications -->
                     <div class="relative">
                         <button id="mobile-notification-btn"
-                            class="relative p-1 rounded-full text-gray-400 hover:text-gray-500 dark:text-gray-300 dark:hover:text-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors">
+                            class="relative p-1 rounded-full text-gray-400 hover:text-gray-500 dark:text-gray-300 dark:hover:text-gray-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors"
+                            aria-expanded="false" aria-haspopup="true">
                             <span class="sr-only">View notifications</span>
                             <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
                                 stroke="currentColor" aria-hidden="true">
@@ -303,7 +305,7 @@
 
                     <!-- Chat -->
                     <a href="/chat"
-                        class="p-1 rounded-full text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                        class="p-1 rounded-full text-gray-400 hover:text-gray-500 dark:text-gray-300 dark:hover:text-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
                         <span class="sr-only">Messages</span>
                         <svg class="h-6 w-6" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
                             stroke="currentColor">
@@ -321,7 +323,7 @@
     <!-- Content -->
     <main class="flex-grow">
         <!-- Toast Container -->
-        <div id="toast-container" class="fixed top-20 right-5 z-50 flex flex-col gap-2"></div>
+        <div id="toast-container" class="fixed top-20 left-3 right-3 sm:left-auto sm:right-5 z-50 flex flex-col gap-2"></div>
 
         {% block content %}{% endblock %}
     </main>
@@ -337,7 +339,7 @@
                 <div class="flex space-x-6 mt-4 md:mt-0 text-sm text-gray-500 dark:text-gray-400">
                     <a href="/guidelines" class="hover:text-gray-900 dark:hover:text-gray-200">Posting Guidelines</a>
                     <a href="/privacy" class="hover:text-gray-900 dark:hover:text-gray-200">Privacy</a>
-                    <a href="#" id="footer-contact-admin" class="hover:text-gray-900 dark:hover:text-gray-200">Contact
+                    <a href="#" id="footer-contact-admin" data-contact-admin class="hover:text-gray-900 dark:hover:text-gray-200">Contact
                         Admin</a>
                 </div>
             </div>
@@ -441,20 +443,28 @@
 
             // Toggle Dropdown
             if (notifBtn) {
+                notifBtn.setAttribute('aria-expanded', 'false');
+                notifBtn.setAttribute('aria-haspopup', 'true');
                 notifBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
                     notifDropdown.classList.toggle('hidden');
-                    if (!notifDropdown.classList.contains('hidden')) {
+                    const isOpen = !notifDropdown.classList.contains('hidden');
+                    notifBtn.setAttribute('aria-expanded', isOpen.toString());
+                    if (isOpen) {
                         fetchNotifications(); // Refresh on open
                     }
                 });
             }
 
             if (mobileNotifBtn) {
+                mobileNotifBtn.setAttribute('aria-expanded', 'false');
+                mobileNotifBtn.setAttribute('aria-haspopup', 'true');
                 mobileNotifBtn.addEventListener('click', (e) => {
                     e.stopPropagation();
                     mobileNotifDropdown.classList.toggle('hidden');
-                    if (!mobileNotifDropdown.classList.contains('hidden')) {
+                    const isOpen = !mobileNotifDropdown.classList.contains('hidden');
+                    mobileNotifBtn.setAttribute('aria-expanded', isOpen.toString());
+                    if (isOpen) {
                         fetchNotifications(); // Refresh on open
                     }
                 });
@@ -462,11 +472,13 @@
 
             // Close when clicking outside
             document.addEventListener('click', (e) => {
-                if (!notifBtn.contains(e.target) && !notifDropdown.contains(e.target)) {
+                if (notifBtn && !notifBtn.contains(e.target) && !notifDropdown.contains(e.target)) {
                     notifDropdown.classList.add('hidden');
+                    notifBtn.setAttribute('aria-expanded', 'false');
                 }
-                if (!mobileNotifBtn.contains(e.target) && !mobileNotifDropdown.contains(e.target)) {
+                if (mobileNotifBtn && !mobileNotifBtn.contains(e.target) && !mobileNotifDropdown.contains(e.target)) {
                     mobileNotifDropdown.classList.add('hidden');
+                    mobileNotifBtn.setAttribute('aria-expanded', 'false');
                 }
             });
 
@@ -779,7 +791,7 @@
     <!-- Contact Admin Logic -->
     <script>
         document.addEventListener('DOMContentLoaded', () => {
-            const footerLink = document.getElementById('footer-contact-admin');
+            const contactLinks = document.querySelectorAll('[data-contact-admin]');
             const modal = document.getElementById('contact-admin-modal');
             const formView = document.getElementById('contact-admin-form');
             const successView = document.getElementById('contact-admin-success');
@@ -805,15 +817,17 @@
                 if (title) title.textContent = 'Request Sent';
             };
 
-            if (footerLink) {
-                footerLink.addEventListener('click', (e) => {
-                    e.preventDefault();
-                    if (!Auth.isAuthenticated()) {
-                        UI.showToast('Please login to contact admin', 'error');
-                        return;
-                    }
-                    resetModal();
-                    modal.classList.remove('hidden');
+            if (contactLinks && contactLinks.length) {
+                contactLinks.forEach((link) => {
+                    link.addEventListener('click', (e) => {
+                        e.preventDefault();
+                        if (!Auth.isAuthenticated()) {
+                            UI.showToast('Please login to contact admin', 'error');
+                            return;
+                        }
+                        resetModal();
+                        modal.classList.remove('hidden');
+                    });
                 });
             }
 

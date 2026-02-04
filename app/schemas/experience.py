@@ -13,6 +13,7 @@ class RoundCreate(BaseModel):
     """Schema for creating an interview round."""
     round_number: int = Field(..., ge=1)
     round_type: RoundType
+    round_name: Optional[str] = Field(None, max_length=100)
     description: str = Field(..., min_length=10, max_length=5000)
     questions_count: Optional[int] = Field(None, ge=1, le=50)
     duration_minutes: Optional[int] = Field(None, ge=5, le=480)
@@ -25,6 +26,7 @@ class RoundResponse(BaseModel):
     id: UUID
     round_number: int
     round_type: RoundType
+    round_name: Optional[str] = None
     description: str
     questions_count: Optional[int] = None
     duration_minutes: Optional[int] = None
@@ -116,6 +118,8 @@ class ExperienceListItem(BaseModel):
     author_id: Optional[UUID] = None
     author_name: Optional[str] = None
     author_branch: Optional[str] = None
+    author_college: Optional[str] = None
+    author_college_id: Optional[UUID] = None
     
     # User interaction state
     author_branch: Optional[str] = None

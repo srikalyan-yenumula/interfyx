@@ -128,13 +128,15 @@
             <div class="pt-6">
                 <div class="flex justify-between items-center mb-4">
                     <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100">Interview Rounds</h3>
-                    <button type="button" id="add-round-btn"
-                        class="inline-flex items-center px-3 py-1.5 border border-transparent text-xs font-medium rounded-md text-primary-700 bg-primary-100 hover:bg-primary-200 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
-                        <svg class="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
-                        </svg>
-                        Add Round
-                    </button>
+                    <div class="flex items-center gap-2">
+                        <label for="round-count" class="text-xs font-medium text-gray-600 dark:text-gray-300">No. of Rounds</label>
+                        <select id="round-count" name="round-count"
+                            class="block w-24 py-1.5 px-2 border border-gray-300 dark:border-zinc-600 bg-white dark:bg-zinc-800 dark:text-gray-100 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 text-xs">
+                            {% for i in range(1, 21) %}
+                            <option value="{{ i }}">{{ i }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
                 </div>
 
                 <div id="rounds-container" class="space-y-6">
@@ -214,12 +216,20 @@
                 <select
                     class="round-type mt-1 block w-full py-2 px-3 border border-gray-300 dark:border-zinc-600 bg-white dark:bg-zinc-700 dark:text-gray-100 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm">
                     <option value="aptitude">Aptitude</option>
+                    <option value="screening">Screening</option>
                     <option value="technical">Technical</option>
                     <option value="coding">Coding</option>
+                    <option value="manager">Manager</option>
                     <option value="hr">HR</option>
                     <option value="group_discussion">Group Discussion</option>
                     <option value="other">Other</option>
                 </select>
+            </div>
+
+            <div class="round-other-name hidden">
+                <label class="block text-xs font-medium text-gray-700 dark:text-gray-300">Specify Round Name</label>
+                <input type="text" maxlength="100" placeholder="E.g. System Design"
+                    class="round-name mt-1 block w-full shadow-sm sm:text-sm border-gray-300 dark:border-zinc-600 dark:bg-zinc-700 dark:text-gray-100 rounded-md focus:ring-primary-500 focus:border-primary-500">
             </div>
 
             <div>
@@ -294,7 +304,7 @@
         Auth.requireAuth();
 
         const roundsContainer = document.getElementById('rounds-container');
-        const addRoundBtn = document.getElementById('add-round-btn');
+        const roundCountSelect = document.getElementById('round-count');
         const roundTemplate = document.getElementById('round-template');
         const form = document.getElementById('create-experience-form');
         const submitBtn = document.getElementById('submit-btn');
@@ -310,6 +320,7 @@
         const addRound = (data = null) => {
             roundCount++;
             const clone = roundTemplate.content.cloneNode(true);
+            const roundItem = clone.querySelector('.round-item');
 
             // Update labels and classes
             clone.querySelector('.round-label').textContent = `Round ${roundCount}`;
@@ -317,6 +328,7 @@
 
             if (data) {
                 clone.querySelector('.round-type').value = data.round_type;
+                if (data.round_name) clone.querySelector('.round-name').value = data.round_name;
                 clone.querySelector('.round-description').value = data.description;
                 if (data.questions_count) clone.querySelector('.round-questions').value = data.questions_count;
                 if (data.duration_minutes) clone.querySelector('.round-duration').value = data.duration_minutes;
@@ -330,7 +342,9 @@
                 reindexRounds();
             });
 
+            setupRoundTypeHandler(roundItem);
             roundsContainer.appendChild(clone);
+            syncRoundCountSelect();
         };
 
         // Re-index rounds after deletion
@@ -342,6 +356,47 @@
                 item.querySelector('.round-label').textContent = `Round ${roundCount}`;
                 item.querySelector('.round-number').value = roundCount;
             });
+            syncRoundCountSelect();
+        };
+
+        const syncRoundCountSelect = () => {
+            if (!roundCountSelect) return;
+            roundCountSelect.value = String(roundCount || 1);
+        };
+
+        const ensureRoundCount = (targetCount) => {
+            if (Number.isNaN(targetCount) || targetCount < 1) return;
+            while (roundCount < targetCount) {
+                addRound();
+            }
+            while (roundCount > targetCount) {
+                const last = roundsContainer.querySelector('.round-item:last-child');
+                if (!last) break;
+                last.remove();
+                roundCount--;
+            }
+            reindexRounds();
+        };
+
+        const setupRoundTypeHandler = (item) => {
+            const typeSelect = item.querySelector('.round-type');
+            const otherWrap = item.querySelector('.round-other-name');
+            const nameInput = item.querySelector('.round-name');
+            if (!typeSelect || !otherWrap || !nameInput) return;
+
+            const sync = () => {
+                if (typeSelect.value === 'other') {
+                    otherWrap.classList.remove('hidden');
+                    nameInput.required = true;
+                } else {
+                    otherWrap.classList.add('hidden');
+                    nameInput.required = false;
+                    nameInput.value = '';
+                }
+            };
+
+            typeSelect.addEventListener('change', sync);
+            sync();
         };
 
         // Initialize Form
@@ -395,10 +450,15 @@
             } else {
                 addRound();
             }
+            syncRoundCountSelect();
         }
 
         // Event Listeners
-        addRoundBtn.addEventListener('click', () => addRound());
+        if (roundCountSelect) {
+            roundCountSelect.addEventListener('change', (e) => {
+                ensureRoundCount(parseInt(e.target.value, 10));
+            });
+        }
 
         // Form Submit
         form.addEventListener('submit', async (e) => {
@@ -432,17 +492,13 @@
                 const roundNum = item.querySelector('.round-number').value;
                 const questionCountInput = item.querySelector('.round-questions').value;
                 const focusAreaText = item.querySelector('.round-focus-area').value;
+                const roundType = item.querySelector('.round-type').value;
+                const roundName = item.querySelector('.round-name').value.trim();
 
-                if (questionCountInput && focusAreaText) {
-                    const count = parseInt(questionCountInput);
-                    // Match numbered list patterns: 1. or 1 . or 1 space
-                    const matches = focusAreaText.match(/(?:^|[\s,]+)(\d+(?:\s*\.|\s))/g);
-                    const detectedCount = matches ? matches.length : 0;
 
-                    if (count !== detectedCount) {
-                        alert(`Mismatch in Round ${roundNum}: You entered ${count} questions but we detected ${detectedCount} in the text area based on numbering (e.g., "1. Question"). Please verify.`);
-                        return; // Stop submission
-                    }
+                if (roundType === 'other' && !roundName) {
+                    UI.showToast(`Please specify a name for Round ${roundNum}`, 'error');
+                    return;
                 }
             }
 
@@ -450,6 +506,7 @@
                 payload.rounds.push({
                     round_number: parseInt(item.querySelector('.round-number').value),
                     round_type: item.querySelector('.round-type').value,
+                    round_name: item.querySelector('.round-name').value ? item.querySelector('.round-name').value.trim() : null,
                     description: item.querySelector('.round-description').value,
                     questions_count: item.querySelector('.round-questions').value ? parseInt(item.querySelector('.round-questions').value) : null,
                     duration_minutes: item.querySelector('.round-duration').value ? parseInt(item.querySelector('.round-duration').value) : null,

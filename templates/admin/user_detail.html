@@ -25,10 +25,14 @@
                 <p id="user-email" class="mt-1 max-w-2xl text-sm text-gray-500 dark:text-gray-400">
                     ...
                 </p>
-                <div class="mt-3">
+                <div class="mt-3 flex flex-wrap items-center gap-2">
                     <span id="user-status-badge"
                         class="px-3 py-1 inline-flex text-sm leading-5 font-semibold rounded-full bg-gray-100 text-gray-800">
                         Loading...
+                    </span>
+                    <span id="user-college"
+                        class="px-3 py-1 inline-flex text-sm leading-5 font-semibold rounded-full bg-blue-50 text-blue-800 dark:bg-blue-900/30 dark:text-blue-300">
+                        College: ...
                     </span>
                 </div>
             </div>
@@ -208,6 +212,7 @@
         document.getElementById('user-branch').textContent = user.branch || 'N/A';
         document.getElementById('user-batch').textContent = user.batch_year || 'N/A';
         document.getElementById('user-joined').textContent = UI.formatDateRelative(user.created_at);
+        document.getElementById('user-college').textContent = `College: ${user.college?.name || 'N/A'}`;
 
         const badge = document.getElementById('user-status-badge');
         const btn = document.getElementById('btn-suspend-toggle');

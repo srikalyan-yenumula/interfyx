@@ -50,6 +50,23 @@
                     </div>
                 </div>
 
+                <div>
+                    <label for="college" class="block text-sm font-medium text-gray-700 dark:text-gray-300">College</label>
+                    <div class="mt-1">
+                        <input id="college" name="college" type="text" list="college-options" required
+                            class="appearance-none block w-full px-3 py-2 border border-gray-300 dark:border-zinc-600 dark:bg-zinc-800 dark:text-gray-100 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
+                            placeholder="Search your college">
+                        <datalist id="college-options"></datalist>
+                        <input id="college_id" name="college_id" type="hidden">
+                        <p class="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                            Select from verified colleges.
+                        </p>
+                        <button type="button" id="request-college-btn"
+                            class="mt-2 text-xs text-primary-600 hover:text-primary-700 underline">College not
+                            found?</button>
+                    </div>
+                </div>
+
                 <!-- Roll Number -->
                 <div>
                     <label for="roll_number" class="block text-sm font-medium text-gray-700 dark:text-gray-300">College
@@ -103,6 +120,49 @@
         </div>
     </div>
 </div>
+
+<!-- College Request Modal -->
+<div id="college-request-modal" class="fixed z-50 inset-0 overflow-y-auto hidden" aria-labelledby="college-request-title"
+    role="dialog" aria-modal="true">
+    <div class="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:p-0">
+        <div class="fixed inset-0 bg-gray-500 bg-opacity-75 dark:bg-black dark:bg-opacity-50 transition-opacity"
+            aria-hidden="true" id="college-request-backdrop"></div>
+        <div
+            class="inline-block align-bottom bg-white dark:bg-zinc-900 rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-md sm:w-full">
+            <div class="bg-white dark:bg-zinc-900 px-4 pt-5 pb-4 sm:p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100" id="college-request-title">Request
+                        College</h3>
+                    <button id="college-request-close" class="text-gray-400 hover:text-gray-500">
+                        <svg class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
+                <p class="text-sm text-gray-500 dark:text-gray-400 mb-4">We review college requests before adding them
+                    to the list.</p>
+                <div>
+                    <label for="requested_college_name"
+                        class="block text-sm font-medium text-gray-700 dark:text-gray-300">College name</label>
+                    <input id="requested_college_name" type="text"
+                        class="mt-1 block w-full px-3 py-2 border border-gray-300 dark:border-zinc-600 dark:bg-zinc-800 dark:text-gray-100 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-primary-500 focus:border-primary-500 sm:text-sm"
+                        placeholder="Enter the full college name">
+                </div>
+                <div class="mt-6 flex justify-end gap-3">
+                    <button id="college-request-cancel" type="button"
+                        class="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-zinc-800 rounded-md">
+                        Cancel
+                    </button>
+                    <button id="college-request-submit" type="button"
+                        class="px-4 py-2 text-sm font-medium text-white bg-primary-600 hover:bg-primary-700 rounded-md">
+                        Submit Request
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
 {% endblock %}
 
 {% block scripts %}
@@ -112,13 +172,119 @@
         Auth.requireAuth();
 
         const form = document.getElementById('onboarding-form');
+        const collegeInput = document.getElementById('college');
+        const collegeIdInput = document.getElementById('college_id');
+        const collegeOptions = document.getElementById('college-options');
+        const requestCollegeBtn = document.getElementById('request-college-btn');
+        const requestModal = document.getElementById('college-request-modal');
+        const requestModalClose = document.getElementById('college-request-close');
+        const requestModalCancel = document.getElementById('college-request-cancel');
+        const requestModalSubmit = document.getElementById('college-request-submit');
+        const requestModalBackdrop = document.getElementById('college-request-backdrop');
+        const requestedCollegeNameInput = document.getElementById('requested_college_name');
+        const collegesByName = new Map();
+
+        const renderCollegeOptions = (colleges) => {
+            collegeOptions.innerHTML = '';
+            collegesByName.clear();
+            colleges.forEach((college) => {
+                if (!college || !college.name) return;
+                const option = document.createElement('option');
+                option.value = college.name;
+                collegeOptions.appendChild(option);
+                collegesByName.set(college.name.toLowerCase(), college);
+            });
+        };
+
+        const loadColleges = async () => {
+            try {
+                const response = await fetch('/api/colleges');
+                if (!response.ok) return;
+                const data = await response.json();
+                renderCollegeOptions(data);
+                setCollegeIdFromInput();
+            } catch (error) {
+                console.error(error);
+            }
+        };
+
+        const setCollegeIdFromInput = () => {
+            const key = collegeInput.value.trim().toLowerCase();
+            const match = collegesByName.get(key);
+            collegeIdInput.value = match ? match.id : '';
+        };
+
+        const openRequestModal = () => {
+            if (collegeInput.value.trim()) {
+                requestedCollegeNameInput.value = collegeInput.value.trim();
+            }
+            requestModal.classList.remove('hidden');
+            requestedCollegeNameInput.focus();
+        };
+
+        const closeRequestModal = () => {
+            requestModal.classList.add('hidden');
+            requestedCollegeNameInput.value = '';
+        };
+
+        collegeInput.addEventListener('input', setCollegeIdFromInput);
+        collegeInput.addEventListener('blur', setCollegeIdFromInput);
+        requestCollegeBtn.addEventListener('click', openRequestModal);
+        requestModalClose.addEventListener('click', closeRequestModal);
+        requestModalCancel.addEventListener('click', closeRequestModal);
+        requestModalBackdrop.addEventListener('click', closeRequestModal);
+
+        requestModalSubmit.addEventListener('click', async () => {
+            const requestedName = requestedCollegeNameInput.value.trim();
+            if (requestedName.length < 2) {
+                UI.showToast('College name must be at least 2 characters', 'error');
+                return;
+            }
+
+            requestModalSubmit.disabled = true;
+            requestModalSubmit.textContent = 'Submitting...';
+
+            try {
+                const response = await fetch('/api/colleges/request', {
+                    method: 'POST',
+                    headers: {
+                        ...Auth.getHeaders(),
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ requested_name: requestedName })
+                });
+
+                if (response.ok) {
+                    UI.showToast('College request submitted!', 'success');
+                    closeRequestModal();
+                } else {
+                    const data = await response.json();
+                    UI.showToast(data.detail || 'Failed to submit request', 'error');
+                }
+            } catch (error) {
+                console.error(error);
+                UI.showToast('Network error', 'error');
+            } finally {
+                requestModalSubmit.disabled = false;
+                requestModalSubmit.textContent = 'Submit Request';
+            }
+        });
+
+        loadColleges();
 
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
 
+            const collegeId = collegeIdInput.value;
+            if (!collegeId) {
+                UI.showToast('Please select a college from the list', 'error');
+                return;
+            }
+
             const formData = {
                 name: document.getElementById('name').value,
                 branch: document.getElementById('branch').value,
+                college_id: collegeId,
                 roll_number: document.getElementById('roll_number').value,
                 batch_year: parseInt(document.getElementById('batch_year').value),
                 role: document.getElementById('role').value

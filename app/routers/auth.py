@@ -4,6 +4,7 @@ from sqlalchemy.orm import Session
 from authlib.integrations.starlette_client import OAuth
 from app.database import get_db
 from app.models.user import User
+from app.models.college import College
 from app.schemas.user import (
     TokenResponse, 
     OnboardingSchema,
@@ -139,6 +140,17 @@ async def complete_onboarding(
     
     current_user.name = data.name
     current_user.branch = data.branch
+    
+    college = db.query(College).filter(
+        College.id == data.college_id,
+        College.is_verified == True
+    ).first()
+    if not college:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Selected college is invalid or not verified"
+        )
+    current_user.college = college
     
     # Normalize and set roll number
     if data.roll_number:

@@ -1,7 +1,7 @@
 """User model with OTP-based authentication."""
 import uuid
 from datetime import datetime, timezone
-from sqlalchemy import Column, String, Boolean, Integer, DateTime, Enum as SQLEnum
+from sqlalchemy import Column, String, Boolean, Integer, DateTime, Enum as SQLEnum, ForeignKey
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import relationship
 import enum
@@ -48,6 +48,7 @@ class User(Base):
     # Profile Info
     name = Column(String(100), nullable=True)
     branch = Column(String(100), nullable=True)
+    college_id = Column(UUID(as_uuid=True), ForeignKey("colleges.id"), nullable=True, index=True)
     roll_number = Column(String(50), nullable=True, unique=True)
     batch_year = Column(Integer, nullable=True)
     role = Column(SQLEnum(UserRole), nullable=True)
@@ -63,6 +64,8 @@ class User(Base):
     
 
     # Relationships
+    college = relationship("College", back_populates="users")
+    college_requests = relationship("CollegeRequest", back_populates="requested_by_user", lazy="dynamic")
     experiences = relationship("InterviewExperience", back_populates="author", lazy="dynamic")
     comments = relationship("Comment", back_populates="author", lazy="dynamic")
     upvotes = relationship("Upvote", back_populates="user", lazy="dynamic")

@@ -5,6 +5,11 @@ body {
     font-family: 'Inter', sans-serif;
 }
 
+button,
+a {
+    -webkit-tap-highlight-color: transparent;
+}
+
 /* Glassmorphism utilities */
 .glass {
     background: rgba(255, 255, 255, 0.7);

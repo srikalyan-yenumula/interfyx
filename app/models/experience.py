@@ -32,8 +32,10 @@ class InterviewResult(str, enum.Enum):
 class RoundType(str, enum.Enum):
     """Interview round type enum."""
     APTITUDE = "aptitude"
+    SCREENING = "screening"
     TECHNICAL = "technical"
     CODING = "coding"
+    MANAGER = "manager"
     HR = "hr"
     GROUP_DISCUSSION = "group_discussion"
     OTHER = "other"
@@ -104,6 +106,7 @@ class ExperienceRound(Base):
     
     round_number = Column(Integer, nullable=False)
     round_type = Column(SQLEnum(RoundType), nullable=False)
+    round_name = Column(String(100), nullable=True)
     description = Column(Text, nullable=False)
     questions_count = Column(Integer, nullable=True)
     duration_minutes = Column(Integer, nullable=True)

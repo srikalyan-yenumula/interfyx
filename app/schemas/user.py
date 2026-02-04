@@ -6,6 +6,7 @@ from pydantic import BaseModel, EmailStr, Field, field_validator
 
 
 from app.models.user import UserRole, ProfileVisibility
+from app.schemas.college import CollegeBase
 from app.config import get_settings
 
 settings = get_settings()
@@ -27,6 +28,7 @@ class OnboardingSchema(BaseModel):
     """Schema for completing user onboarding."""
     name: str = Field(..., min_length=2, max_length=100)
     branch: str = Field(..., min_length=2, max_length=100)
+    college_id: UUID
     roll_number: str = Field(..., min_length=2, max_length=50)
     batch_year: int = Field(..., ge=2010, le=2030)
     role: UserRole
@@ -40,6 +42,7 @@ class UserBase(BaseModel):
     email: str
     name: Optional[str] = None
     branch: Optional[str] = None
+    college: Optional[CollegeBase] = None
     roll_number: Optional[str] = None
     batch_year: Optional[int] = None
     role: Optional[UserRole] = None
@@ -64,6 +67,7 @@ class UserProfilePublic(BaseModel):
     id: UUID
     name: Optional[str] = None
     branch: Optional[str] = None
+    college: Optional[CollegeBase] = None
     batch_year: Optional[int] = None
     role: Optional[UserRole] = None
     profile_visibility: ProfileVisibility = ProfileVisibility.PUBLIC
@@ -80,6 +84,7 @@ class UserProfileLimited(BaseModel):
     id: UUID
     name: str = "Anonymous User"  # Override
     branch: Optional[str] = None
+    college: Optional[CollegeBase] = None
     batch_year: Optional[int] = None
     role: Optional[UserRole] = None
     profile_visibility: ProfileVisibility = ProfileVisibility.LIMITED
@@ -98,5 +103,4 @@ UserProfileResponse = UserProfilePublic | UserProfileLimited
 class UserProfileUpdate(BaseModel):
     """Schema for updating user profile."""
     name: Optional[str] = Field(None, min_length=2, max_length=100)
-    branch: Optional[str] = Field(None, min_length=2, max_length=100)
     profile_visibility: Optional[ProfileVisibility] = None
