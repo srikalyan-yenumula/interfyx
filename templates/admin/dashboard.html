@@ -438,11 +438,11 @@
                                 ${UI.formatDateRelative(u.created_at) || 'N/A'}
                             </td>
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
-                                <div class="flex items-center gap-2">
-                                    <select class="user-college-select px-2 py-1 text-xs border border-gray-300 dark:border-zinc-600 dark:bg-zinc-800 dark:text-gray-100 rounded" data-id="${u.id}">
+                                <div class="flex items-center gap-1.5">
+                                    <select class="user-college-select px-2 py-1 text-[11px] leading-4 border border-gray-300 dark:border-zinc-600 dark:bg-zinc-800 dark:text-gray-100 rounded max-w-[180px]" data-id="${u.id}">
                                         ${buildCollegeOptions(u.college_id || '')}
                                     </select>
-                                    <button class="text-xs bg-gray-100 text-gray-800 dark:bg-zinc-700 dark:text-gray-300 px-2 py-1 rounded hover:bg-gray-200 dark:hover:bg-zinc-600 btn-save-college" data-id="${u.id}">
+                                    <button class="text-[11px] leading-4 bg-gray-100 text-gray-800 dark:bg-zinc-700 dark:text-gray-300 px-2 py-1 rounded hover:bg-gray-200 dark:hover:bg-zinc-600 btn-save-college" data-id="${u.id}">
                                         Save
                                     </button>
                                 </div>
