@@ -88,6 +88,9 @@
                                 class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
                                 Joined</th>
                             <th scope="col"
+                                class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
+                                College</th>
+                            <th scope="col"
                                 class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
                                 Actions</th>
                         </tr>
@@ -356,6 +359,18 @@
             if (section === 'audit') fetchAudit();
         };
 
+        let collegeCache = [];
+        const buildCollegeOptions = (selectedId = '') => {
+            if (!collegeCache.length) {
+                return `<option value="">Loading colleges...</option>`;
+            }
+            const options = collegeCache.map(c => {
+                const selected = c.id === selectedId ? 'selected' : '';
+                return `<option value="${c.id}" ${selected}>${c.name}</option>`;
+            }).join('');
+            return `<option value="">No college</option>${options}`;
+        };
+
         const loadCollegeFilters = async () => {
             const usersSelect = document.getElementById('users-college-filter');
             const expSelect = document.getElementById('experiences-college-filter');
@@ -370,12 +385,17 @@
                 }
                 const data = await res.json();
                 const items = Array.isArray(data) ? data : [];
+                collegeCache = items;
                 const optionsHtml = items.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
                 if (usersSelect) {
                     usersSelect.innerHTML = `<option value="">All colleges</option>${optionsHtml}`;
                 }
                 if (expSelect) {
                     expSelect.innerHTML = `<option value="">All colleges</option>${optionsHtml}`;
+                }
+                const activeBtn = document.querySelector('nav button.text-primary-600');
+                if (activeBtn && activeBtn.id === 'tab-users') {
+                    fetchUsers();
                 }
             } catch (e) {
                 UI.showToast('Error loading colleges', 'error');
@@ -415,24 +435,53 @@
                             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
                                 ${UI.formatDateRelative(u.created_at) || 'N/A'}
                             </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 dark:text-gray-400">
+                                <div class="flex items-center gap-2">
+                                    <select class="user-college-select px-2 py-1 text-xs border border-gray-300 dark:border-zinc-600 dark:bg-zinc-800 dark:text-gray-100 rounded" data-id="${u.id}">
+                                        ${buildCollegeOptions(u.college_id || '')}
+                                    </select>
+                                    <button class="text-xs bg-gray-100 text-gray-800 dark:bg-zinc-700 dark:text-gray-300 px-2 py-1 rounded hover:bg-gray-200 dark:hover:bg-zinc-600 btn-save-college" data-id="${u.id}">
+                                        Save
+                                    </button>
+                                </div>
+                            </td>
                             <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                                 <button class="text-indigo-600 hover:text-indigo-900 dark:text-indigo-400 dark:hover:text-indigo-300 btn-suspend" data-id="${u.id}" data-suspended="${u.is_suspended}">
                                     ${u.is_suspended ? 'Unsuspend' : 'Suspend'}
                                 </button>
                             </td>
                         `;
+                        tr.querySelector('.btn-save-college').onclick = async (e) => {
+                            const userId = e.target.dataset.id;
+                            const select = tr.querySelector('.user-college-select');
+                            const collegeId = select ? select.value : '';
+                            try {
+                                const res = await fetch(`/api/admin/users/${userId}/college`, {
+                                    method: 'PUT',
+                                    headers: Auth.getHeaders(),
+                                    body: JSON.stringify({ college_id: collegeId || null })
+                                });
+                                if (res.ok) {
+                                    UI.showToast('College updated', 'success');
+                                } else {
+                                    UI.showToast(await parseError(res, 'Failed to update college'), 'error');
+                                }
+                            } catch (err) {
+                                UI.showToast('Failed to update college', 'error');
+                            }
+                        };
                         tr.querySelector('.btn-suspend').onclick = (e) => handleDeleteContent('user', e.target.dataset.id, e.target.closest('tr'));
                         list.appendChild(tr);
                     });
                     if (items.length === 0) {
-                        setTableMessage(list, 'No users found', 5);
+                        setTableMessage(list, 'No users found', 6);
                     }
                 } else {
-                    setTableMessage(list, await parseError(res, 'Failed to load users'), 5);
+                    setTableMessage(list, await parseError(res, 'Failed to load users'), 6);
                 }
             } catch (e) {
                 const list = document.getElementById('users-list');
-                setTableMessage(list, 'Error loading users', 5);
+                setTableMessage(list, 'Error loading users', 6);
                 UI.showToast('Error loading users', 'error');
             }
         };

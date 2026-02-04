@@ -143,7 +143,9 @@ async def list_all_users(
                 "email_verified": u.email_verified,
                 "is_admin": u.is_admin,
                 "is_suspended": u.is_suspended,
-                "created_at": u.created_at
+                "created_at": u.created_at,
+                "college_id": u.college_id,
+                "college_name": u.college.name if u.college else None
             }
             for u in users
         ]
@@ -414,6 +416,44 @@ async def toggle_user_suspension(
         "user_id": user.id,
         "is_suspended": user.is_suspended,
         "message": f"User {'suspended' if user.is_suspended else 'unsuspended'}"
+    }
+
+
+class AdminUserCollegeUpdate(BaseModel):
+    college_id: Optional[UUID] = None
+
+
+@router.put("/admin/users/{user_id}/college")
+async def update_user_college(
+    user_id: UUID,
+    data: AdminUserCollegeUpdate,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    """Update a user's college (admin only)."""
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+        )
+
+    if data.college_id is not None:
+        college = db.query(College).filter(College.id == data.college_id).first()
+        if not college:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="College not found"
+            )
+
+    user.college_id = data.college_id
+    db.commit()
+    db.refresh(user)
+
+    return {
+        "user_id": user.id,
+        "college_id": user.college_id,
+        "college_name": user.college.name if user.college else None
     }
 
 
