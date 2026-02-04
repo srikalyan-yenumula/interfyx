@@ -180,6 +180,7 @@ async def list_experiences(
     search: Optional[str] = Query(None, description="Search by company name"),
     role: Optional[str] = Query(None, description="Filter by job role"),
     year: Optional[int] = Query(None, description="Filter by interview year"),
+    branch: Optional[str] = Query(None, description="Filter by author branch"),
     difficulty: Optional[DifficultyLevel] = Query(None),
     result: Optional[InterviewResult] = Query(None),
     college_id: Optional[UUID] = Query(None, description="Filter by author college"),
@@ -203,8 +204,12 @@ async def list_experiences(
         query = query.filter(InterviewExperience.difficulty == difficulty)
     if result:
         query = query.filter(InterviewExperience.result == result)
+    if college_id or branch:
+        query = query.join(User)
     if college_id:
-        query = query.join(User).filter(User.college_id == college_id)
+        query = query.filter(User.college_id == college_id)
+    if branch:
+        query = query.filter(User.branch == branch)
     
     # Apply sorting
     if sort_by == "helpful":
