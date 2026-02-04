@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import desc, func, or_, and_
 
 from app.database import get_db
-from app.models.user import User
+from app.models.user import User, UserRole
 from app.models.experience import InterviewExperience, SavedExperience
 from app.models.college import College, CollegeRequest, CollegeRequestStatus
 from pydantic import BaseModel
@@ -141,6 +141,9 @@ async def list_all_users(
                 "email": u.email,
                 "name": u.name,
                 "roll_number": u.roll_number,
+                "branch": u.branch,
+                "batch_year": u.batch_year,
+                "role": u.role,
                 "email_verified": u.email_verified,
                 "is_admin": u.is_admin,
                 "is_suspended": u.is_suspended,
@@ -455,6 +458,77 @@ async def update_user_college(
         "user_id": user.id,
         "college_id": user.college_id,
         "college_name": user.college.name if user.college else None
+    }
+
+
+class AdminUserOnboardingUpdate(BaseModel):
+    name: Optional[str] = None
+    branch: Optional[str] = None
+    batch_year: Optional[int] = None
+    roll_number: Optional[str] = None
+    college_id: Optional[UUID] = None
+    role: Optional[UserRole] = None
+
+
+@router.put("/admin/users/{user_id}/onboarding")
+async def update_user_onboarding(
+    user_id: UUID,
+    data: AdminUserOnboardingUpdate,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    """Update a user's onboarding information (admin only)."""
+    user = db.query(User).filter(User.id == user_id).first()
+    if not user:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="User not found"
+        )
+
+    if data.college_id is not None:
+        college = db.query(College).filter(College.id == data.college_id).first()
+        if not college:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="College not found"
+            )
+
+    if data.roll_number is not None:
+        existing = db.query(User).filter(
+            User.roll_number == data.roll_number,
+            User.id != user_id
+        ).first()
+        if existing:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Roll number already in use"
+            )
+
+    if data.name is not None:
+        user.name = data.name
+    if data.branch is not None:
+        user.branch = data.branch
+    if data.batch_year is not None:
+        user.batch_year = data.batch_year
+    if data.roll_number is not None:
+        user.roll_number = data.roll_number
+    if data.college_id is not None:
+        user.college_id = data.college_id
+    if data.role is not None:
+        user.role = data.role
+
+    db.commit()
+    db.refresh(user)
+
+    return {
+        "user_id": user.id,
+        "name": user.name,
+        "branch": user.branch,
+        "batch_year": user.batch_year,
+        "roll_number": user.roll_number,
+        "college_id": user.college_id,
+        "college_name": user.college.name if user.college else None,
+        "role": user.role
     }
 
 
