@@ -906,19 +906,34 @@
                         const li = document.createElement('li');
                         li.className = 'p-4 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors';
                         li.innerHTML = `
-                            <div class="flex items-center justify-between">
-                                <div>
-                                    <p class="text-sm font-medium text-gray-900 dark:text-gray-100">${c.name}</p>
-                                    <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">${UI.formatDateRelative(c.created_at) || 'N/A'}</p>
+                            <div class="flex flex-col gap-3">
+                                <div class="flex items-center justify-between">
+                                    <div>
+                                        <p class="text-sm font-medium text-gray-900 dark:text-gray-100">${c.name}</p>
+                                        <p class="text-xs text-gray-400 dark:text-gray-500 mt-1">${UI.formatDateRelative(c.created_at) || 'N/A'}</p>
+                                    </div>
+                                    <div class="flex space-x-2">
+                                        <button class="text-xs bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300 px-2 py-1 rounded hover:bg-red-200 dark:hover:bg-red-900/50 btn-delete-college" data-id="${c.id}">
+                                            Delete
+                                        </button>
+                                    </div>
                                 </div>
-                                <div class="flex space-x-2">
-                                    <button class="text-xs bg-red-100 text-red-800 dark:bg-red-900/30 dark:text-red-300 px-2 py-1 rounded hover:bg-red-200 dark:hover:bg-red-900/50 btn-delete-college" data-id="${c.id}">
-                                        Delete
+                                <div class="flex flex-col sm:flex-row sm:items-center gap-2">
+                                    <input
+                                        class="college-regex-input w-full sm:flex-1 px-3 py-2 text-xs border border-gray-300 dark:border-zinc-600 dark:bg-zinc-800 dark:text-gray-100 rounded-md"
+                                        placeholder="Roll no regex (full match)"
+                                        value="${c.roll_number_regex || ''}"
+                                    />
+                                    <button class="text-xs bg-primary-600 text-white px-3 py-2 rounded hover:bg-primary-700 btn-save-college-regex" data-id="${c.id}">
+                                        Save Regex
                                     </button>
                                 </div>
+                                <p class="text-xs text-gray-400 dark:text-gray-500">Example: ^CS\\d{6}$ (full match)</p>
                             </div>
                         `;
                         li.querySelector('.btn-delete-college').onclick = () => deleteCollege(c.id);
+                        const regexInput = li.querySelector('.college-regex-input');
+                        li.querySelector('.btn-save-college-regex').onclick = () => updateCollegeRegex(c.id, regexInput.value);
                         list.appendChild(li);
                     });
                 } else {
@@ -1089,6 +1104,26 @@
                     UI.showToast(await parseError(res, 'Failed to delete college'), 'error');
                 }
             } catch (e) { UI.showToast('Failed to delete college', 'error'); }
+        };
+
+        const updateCollegeRegex = async (collegeId, rawRegex) => {
+            const trimmed = String(rawRegex || '').trim();
+            const payload = { roll_number_regex: trimmed.length ? trimmed : null };
+            try {
+                const res = await fetch(`/api/admin/colleges/${collegeId}`, {
+                    method: 'PUT',
+                    headers: Auth.getHeaders(),
+                    body: JSON.stringify(payload)
+                });
+                if (res.ok) {
+                    UI.showToast('Roll number regex updated', 'success');
+                    fetchColleges();
+                } else {
+                    UI.showToast(await parseError(res, 'Failed to update regex'), 'error');
+                }
+            } catch (e) {
+                UI.showToast('Failed to update regex', 'error');
+            }
         };
 
         const handleCollegeRequestAction = async (action, requestId, rowElem, requestedName = '') => {

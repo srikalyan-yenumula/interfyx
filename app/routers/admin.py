@@ -1,4 +1,5 @@
 """Admin moderation router with audit trail."""
+import re
 from typing import List, Optional
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status, Query
@@ -494,8 +495,28 @@ async def update_user_onboarding(
             )
 
     if data.roll_number is not None:
+        normalized_rn = data.roll_number.strip().upper()
+        target_college = None
+        if data.college_id is not None:
+            target_college = college
+        else:
+            target_college = user.college
+
+        if target_college and target_college.roll_number_regex:
+            try:
+                if not re.fullmatch(target_college.roll_number_regex, normalized_rn):
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail="Roll number does not match the required format for this college"
+                    )
+            except re.error:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="College roll number format is misconfigured. Please contact admin"
+                )
+
         existing = db.query(User).filter(
-            User.roll_number == data.roll_number,
+            User.roll_number == normalized_rn,
             User.id != user_id
         ).first()
         if existing:
@@ -511,7 +532,7 @@ async def update_user_onboarding(
     if data.batch_year is not None:
         user.batch_year = data.batch_year
     if data.roll_number is not None:
-        user.roll_number = data.roll_number
+        user.roll_number = normalized_rn
     if data.college_id is not None:
         user.college_id = data.college_id
     if data.role is not None:
@@ -643,6 +664,7 @@ async def list_colleges(
             "id": c.id,
             "name": c.name,
             "is_verified": c.is_verified,
+            "roll_number_regex": c.roll_number_regex,
             "created_at": c.created_at
         }
         for c in colleges
@@ -705,6 +727,53 @@ async def delete_college(
 
 class CollegeRequestApprove(BaseModel):
     requested_name: Optional[str] = None
+
+
+class CollegeUpdate(BaseModel):
+    roll_number_regex: Optional[str] = None
+
+
+@router.put("/admin/colleges/{college_id}")
+async def update_college(
+    college_id: UUID,
+    data: CollegeUpdate,
+    admin: User = Depends(get_current_admin),
+    db: Session = Depends(get_db)
+):
+    """Update college settings (admin only)."""
+    college = db.query(College).filter(College.id == college_id).first()
+    if not college:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="College not found")
+
+    if data.roll_number_regex is not None:
+        trimmed = data.roll_number_regex.strip()
+        if trimmed == "":
+            college.roll_number_regex = None
+        else:
+            if len(trimmed) > 255:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Roll number regex is too long"
+                )
+            try:
+                re.compile(trimmed)
+            except re.error:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Invalid roll number regex pattern"
+                )
+            college.roll_number_regex = trimmed
+
+    db.commit()
+    db.refresh(college)
+
+    return {
+        "id": college.id,
+        "name": college.name,
+        "is_verified": college.is_verified,
+        "roll_number_regex": college.roll_number_regex,
+        "created_at": college.created_at
+    }
 
 
 @router.put("/admin/college-requests/{request_id}/approve")

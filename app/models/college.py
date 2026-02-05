@@ -29,6 +29,7 @@ class College(Base):
     city = Column(String(100), nullable=True)
     state = Column(String(100), nullable=True)
     website = Column(String(255), nullable=True)
+    roll_number_regex = Column(String(255), nullable=True)
     is_verified = Column(Boolean, default=False, nullable=False)
     created_at = Column(DateTime(timezone=True), default=get_utc_now)
     

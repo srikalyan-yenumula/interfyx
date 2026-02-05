@@ -1,4 +1,5 @@
 """Authentication router with Google OAuth login."""
+import re
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
 from authlib.integrations.starlette_client import OAuth
@@ -155,6 +156,19 @@ async def complete_onboarding(
     # Normalize and set roll number
     if data.roll_number:
         normalized_rn = data.roll_number.strip().upper()
+
+        if college.roll_number_regex:
+            try:
+                if not re.fullmatch(college.roll_number_regex, normalized_rn):
+                    raise HTTPException(
+                        status_code=status.HTTP_400_BAD_REQUEST,
+                        detail="Roll number does not match the required format for this college"
+                    )
+            except re.error:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="College roll number format is misconfigured. Please contact admin"
+                )
         
         existing_rn = db.query(User).filter(User.roll_number == normalized_rn).first()
         if existing_rn and existing_rn.id != current_user.id:
