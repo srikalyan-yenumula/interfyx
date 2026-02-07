@@ -587,7 +587,7 @@
                                 </div>
                                 <div class="flex flex-col md:flex-row md:items-center items-start gap-1 md:gap-4 text-sm text-gray-500 dark:text-gray-400 mt-1">
                                     ${round.duration_minutes ? `<span>Duration: ${round.duration_minutes}</span>` : ''}
-                                    ${round.questions_count ? `<span>Coding Problems: ${round.questions_count}</span>` : ''}
+                                    ${round.questions_count ? `<span>${round.round_type === 'coding' ? 'Coding Problems' : round.round_type === 'aptitude' ? 'Problems' : 'Questions'}: ${round.questions_count}</span>` : ''}
                                 </div>
                             </div>
                         </div>

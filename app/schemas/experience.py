@@ -15,7 +15,7 @@ class RoundCreate(BaseModel):
     round_type: RoundType
     round_name: Optional[str] = Field(None, max_length=100)
     description: str = Field(..., min_length=10, max_length=5000)
-    questions_count: Optional[int] = Field(None, ge=1, le=50)
+    questions_count: Optional[int] = Field(None, ge=1, le=100)
     duration_minutes: Optional[int] = Field(None, ge=5, le=480)
     focus_area: Optional[str] = Field(None, max_length=1000)
     difficulty: Optional[DifficultyLevel] = None

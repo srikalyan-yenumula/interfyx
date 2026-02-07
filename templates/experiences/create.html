@@ -129,7 +129,8 @@
                 <div class="flex justify-between items-center mb-4">
                     <h3 class="text-lg font-medium text-gray-900 dark:text-gray-100">Interview Rounds</h3>
                     <div class="flex items-center gap-2">
-                        <label for="round-count" class="text-xs font-medium text-gray-600 dark:text-gray-300">No. of Rounds</label>
+                        <label for="round-count" class="text-xs font-medium text-gray-600 dark:text-gray-300">No. of
+                            Rounds</label>
                         <select id="round-count" name="round-count"
                             class="block w-24 py-1.5 px-2 border border-gray-300 dark:border-zinc-600 bg-white dark:bg-zinc-800 dark:text-gray-100 rounded-md shadow-sm focus:outline-none focus:ring-primary-500 focus:border-primary-500 text-xs">
                             {% for i in range(1, 21) %}
@@ -239,8 +240,9 @@
             </div>
 
             <div>
-                <label class="block text-xs font-medium text-gray-700 dark:text-gray-300">Questions</label>
-                <input type="number" min="1" max="50" placeholder="No. of Qs (Optional)"
+                <label
+                    class="round-questions-label block text-xs font-medium text-gray-700 dark:text-gray-300">Questions</label>
+                <input type="number" min="1" max="100" placeholder="No. of Qs (Optional)"
                     class="round-questions mt-1 block w-full shadow-sm sm:text-sm border-gray-300 dark:border-zinc-600 dark:bg-zinc-700 dark:text-gray-100 rounded-md focus:ring-primary-500 focus:border-primary-500">
             </div>
 
@@ -382,6 +384,7 @@
             const typeSelect = item.querySelector('.round-type');
             const otherWrap = item.querySelector('.round-other-name');
             const nameInput = item.querySelector('.round-name');
+            const questionsLabel = item.querySelector('.round-questions-label');
             if (!typeSelect || !otherWrap || !nameInput) return;
 
             const sync = () => {
@@ -392,6 +395,17 @@
                     otherWrap.classList.add('hidden');
                     nameInput.required = false;
                     nameInput.value = '';
+                }
+
+                // Update questions label based on round type
+                if (questionsLabel) {
+                    if (typeSelect.value === 'coding') {
+                        questionsLabel.textContent = 'Coding Problems';
+                    } else if (typeSelect.value === 'aptitude') {
+                        questionsLabel.textContent = 'Problems';
+                    } else {
+                        questionsLabel.textContent = 'Questions';
+                    }
                 }
             };
 
