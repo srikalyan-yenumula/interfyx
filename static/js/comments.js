@@ -139,12 +139,12 @@ const CommentSystem = {
     toggleSubmitButton(btn, value) {
         if (value.trim().length > 0) {
             btn.removeAttribute('disabled');
-            btn.classList.remove('opacity-50', 'cursor-not-allowed', 'bg-gray-200', 'text-gray-500', 'dark:bg-zinc-800', 'dark:text-gray-500');
-            btn.classList.add('bg-blue-600', 'text-white', 'hover:bg-blue-700');
+            btn.classList.remove('opacity-50', 'cursor-not-allowed', 'bg-gray-100', 'bg-gray-200', 'text-gray-500', 'dark:bg-zinc-800', 'dark:text-gray-500');
+            btn.classList.add('bg-blue-600', 'text-white', 'hover:bg-blue-700', 'dark:bg-blue-600');
         } else {
             btn.setAttribute('disabled', 'true');
-            btn.classList.add('opacity-50', 'cursor-not-allowed', 'bg-gray-200', 'text-gray-500', 'dark:bg-zinc-800', 'dark:text-gray-500');
-            btn.classList.remove('bg-blue-600', 'text-white', 'hover:bg-blue-700');
+            btn.classList.add('opacity-50', 'cursor-not-allowed', 'bg-gray-100', 'text-gray-500', 'dark:bg-zinc-800', 'dark:text-gray-500');
+            btn.classList.remove('bg-blue-600', 'text-white', 'hover:bg-blue-700', 'dark:bg-blue-600');
         }
     },
 
