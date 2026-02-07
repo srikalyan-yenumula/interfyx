@@ -49,6 +49,20 @@
         let done = false;
         let seenIds = new Set();
 
+        const escapeHtml = (value) => {
+            const str = String(value ?? '');
+            return str
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        };
+
+        const syncGlobalNotificationUI = () => {
+            document.dispatchEvent(new Event('notification:sync'));
+        };
+
         const setTabState = () => {
             if (unreadOnly) {
                 tabUnread.classList.add('bg-primary-600', 'text-white');
@@ -71,7 +85,7 @@
             el.innerHTML = `
                 <div class="flex items-start justify-between gap-3">
                     <div>
-                        <p class="text-sm font-medium text-gray-900 dark:text-gray-100">${n.content}</p>
+                        <p class="text-sm font-medium text-gray-900 dark:text-gray-100">${escapeHtml(n.content)}</p>
                         <p class="text-xs text-gray-500 mt-1">${UI.formatDateRelative(n.created_at)}</p>
                     </div>
                     ${n.is_read ? '' : `<button class="mark-read text-xs text-primary-600 hover:text-primary-800" data-id="${n.id}">Mark read</button>`}
@@ -85,10 +99,6 @@
         };
 
         const loadNotifications = async (reset = false) => {
-            if (loading || done) return;
-            loading = true;
-            loadingEl.classList.remove('hidden');
-
             if (reset) {
                 offset = 0;
                 done = false;
@@ -96,6 +106,10 @@
                 seenIds = new Set();
                 emptyEl.classList.add('hidden');
             }
+
+            if (loading || done) return;
+            loading = true;
+            loadingEl.classList.remove('hidden');
 
             try {
                 const res = await fetch(`/api/notifications/?limit=${limit}&offset=${offset}&unread_only=${unreadOnly}`, {
@@ -131,9 +145,18 @@
                     if (unreadOnly) {
                         const card = btn.closest('.notification-card');
                         if (card) card.remove();
+                        if (!listEl.querySelector('.notification-card')) {
+                            emptyEl.classList.remove('hidden');
+                        }
                     } else {
+                        const card = btn.closest('.notification-card');
+                        if (card) {
+                            card.classList.add('opacity-70');
+                            card.classList.remove('bg-blue-50', 'dark:bg-zinc-800');
+                        }
                         btn.remove();
                     }
+                    syncGlobalNotificationUI();
                 }
             } catch (e) {
                 UI.showToast('Failed to mark read', 'error');
@@ -145,6 +168,7 @@
                 const res = await fetch('/api/notifications/read-all', { method: 'PUT', headers: Auth.getHeaders() });
                 if (res.ok) {
                     await loadNotifications(true);
+                    syncGlobalNotificationUI();
                 }
             } catch (e) { UI.showToast('Failed to mark all read', 'error'); }
         });
@@ -154,6 +178,7 @@
                 const res = await fetch('/api/notifications/clear-all', { method: 'DELETE', headers: Auth.getHeaders() });
                 if (res.ok) {
                     await loadNotifications(true);
+                    syncGlobalNotificationUI();
                 }
             } catch (e) { UI.showToast('Failed to clear notifications', 'error'); }
         });

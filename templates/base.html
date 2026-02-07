@@ -463,6 +463,17 @@
             let ws = null;
             let wsRetry = 0;
             let fallbackInterval = null;
+            let wsConnected = false;
+
+            const escapeHtml = (value) => {
+                const str = String(value ?? '');
+                return str
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            };
 
             // Toggle Dropdown
             if (notifBtn) {
@@ -495,11 +506,11 @@
 
             // Close when clicking outside
             document.addEventListener('click', (e) => {
-                if (notifBtn && !notifBtn.contains(e.target) && !notifDropdown.contains(e.target)) {
+                if (notifBtn && notifDropdown && !notifBtn.contains(e.target) && !notifDropdown.contains(e.target)) {
                     notifDropdown.classList.add('hidden');
                     notifBtn.setAttribute('aria-expanded', 'false');
                 }
-                if (mobileNotifBtn && !mobileNotifBtn.contains(e.target) && !mobileNotifDropdown.contains(e.target)) {
+                if (mobileNotifBtn && mobileNotifDropdown && !mobileNotifBtn.contains(e.target) && !mobileNotifDropdown.contains(e.target)) {
                     mobileNotifDropdown.classList.add('hidden');
                     mobileNotifBtn.setAttribute('aria-expanded', 'false');
                 }
@@ -510,14 +521,15 @@
                 markAllReadBtn.addEventListener('click', async (e) => {
                     e.stopPropagation();
                     try {
-                        await fetch('/api/notifications/read-all', {
+                        const res = await fetch('/api/notifications/read-all', {
                             method: 'PUT',
                             headers: Auth.getHeaders()
                         });
+                        if (!res.ok) return;
                         fetchNotifications();
                         fetchUnreadCount();
                         // Close the dropdown
-                        notifDropdown.classList.add('hidden');
+                        if (notifDropdown) notifDropdown.classList.add('hidden');
                     } catch (err) {
                         console.error('Failed to mark all read', err);
                     }
@@ -528,14 +540,15 @@
                 mobileMarkAllReadBtn.addEventListener('click', async (e) => {
                     e.stopPropagation();
                     try {
-                        await fetch('/api/notifications/read-all', {
+                        const res = await fetch('/api/notifications/read-all', {
                             method: 'PUT',
                             headers: Auth.getHeaders()
                         });
+                        if (!res.ok) return;
                         fetchNotifications();
                         fetchUnreadCount();
                         // Close the dropdown
-                        mobileNotifDropdown.classList.add('hidden');
+                        if (mobileNotifDropdown) mobileNotifDropdown.classList.add('hidden');
                     } catch (err) {
                         console.error('Failed to mark all read', err);
                     }
@@ -550,14 +563,15 @@
                 clearAllBtn.addEventListener('click', async (e) => {
                     e.stopPropagation();
                     try {
-                        await fetch('/api/notifications/clear-all', {
+                        const res = await fetch('/api/notifications/clear-all', {
                             method: 'DELETE',
                             headers: Auth.getHeaders()
                         });
+                        if (!res.ok) return;
                         fetchNotifications();
                         fetchUnreadCount();
                         // Close the dropdown
-                        notifDropdown.classList.add('hidden');
+                        if (notifDropdown) notifDropdown.classList.add('hidden');
                     } catch (err) {
                         console.error('Failed to clear all notifications', err);
                     }
@@ -568,14 +582,15 @@
                 mobileClearAllBtn.addEventListener('click', async (e) => {
                     e.stopPropagation();
                     try {
-                        await fetch('/api/notifications/clear-all', {
+                        const res = await fetch('/api/notifications/clear-all', {
                             method: 'DELETE',
                             headers: Auth.getHeaders()
                         });
+                        if (!res.ok) return;
                         fetchNotifications();
                         fetchUnreadCount();
                         // Close the dropdown
-                        mobileNotifDropdown.classList.add('hidden');
+                        if (mobileNotifDropdown) mobileNotifDropdown.classList.add('hidden');
                     } catch (err) {
                         console.error('Failed to clear all notifications', err);
                     }
@@ -607,7 +622,7 @@
                     const data = await res.json();
 
                     // Show toast if count increased
-                    if (data.count > lastCount && lastCount !== -1) {
+                    if (!wsConnected && data.count > lastCount && lastCount !== -1) {
                         fetchLatestNotification();
                     }
 
@@ -650,6 +665,7 @@
 
             // Render List
             function renderNotifications(notifications) {
+                if (!notifList) return;
                 if (notifications.length === 0) {
                     notifList.innerHTML = '<p class="px-4 py-3 text-sm text-gray-500 dark:text-gray-400 text-center">No notifications</p>';
                     return;
@@ -657,7 +673,7 @@
 
                 notifList.innerHTML = notifications.map(n => `
                     <div class="px-4 py-3 border-b border-gray-100 dark:border-zinc-700 hover:bg-gray-50 dark:hover:bg-zinc-800 cursor-pointer ${n.is_read ? 'opacity-60' : 'bg-blue-50 dark:bg-zinc-800'}" onclick="handleNotificationClick('${n.id}', '${n.type}', '${n.related_id}')">
-                        <p class="text-sm font-medium text-gray-900 dark:text-gray-100">${n.content}</p>
+                        <p class="text-sm font-medium text-gray-900 dark:text-gray-100">${escapeHtml(n.content)}</p>
                         <p class="text-xs text-gray-500 mt-1">${UI.formatDateRelative(n.created_at)}</p>
                     </div>
                 `).join('');
@@ -674,7 +690,7 @@
 
                 mobileNotifList.innerHTML = notifications.map(n => `
                     <div class="px-4 py-3 border-b border-gray-100 dark:border-zinc-700 hover:bg-gray-50 dark:hover:bg-zinc-800 cursor-pointer ${n.is_read ? 'opacity-60' : 'bg-blue-50 dark:bg-zinc-800'}" onclick="handleNotificationClick('${n.id}', '${n.type}', '${n.related_id}')">
-                        <p class="text-sm font-medium text-gray-900 dark:text-gray-100">${n.content}</p>
+                        <p class="text-sm font-medium text-gray-900 dark:text-gray-100">${escapeHtml(n.content)}</p>
                         <p class="text-xs text-gray-500 mt-1">${UI.formatDateRelative(n.created_at)}</p>
                     </div>
                 `).join('');
@@ -684,10 +700,11 @@
             window.handleNotificationClick = async (id, type, relatedId) => {
                 // Mark as read
                 try {
-                    await fetch(`/api/notifications/${id}/read`, {
+                    const res = await fetch(`/api/notifications/${id}/read`, {
                         method: 'PUT',
                         headers: Auth.getHeaders()
                     });
+                    if (!res.ok) return;
 
                     // Redirect based on type
                     if (type === 'message' || type === 'chat_request') {
@@ -725,6 +742,7 @@
                 ws = new WebSocket(`${protocol}://${window.location.host}/ws/notifications?token=${token}`);
 
                 ws.onopen = () => {
+                    wsConnected = true;
                     wsRetry = 0;
                     stopFallbackPolling();
                 };
@@ -747,6 +765,7 @@
                 };
 
                 ws.onclose = () => {
+                    wsConnected = false;
                     startFallbackPolling();
                     const delay = Math.min(30000, 1000 * Math.pow(2, wsRetry++));
                     setTimeout(connectNotificationsWS, delay);
@@ -756,6 +775,11 @@
                     try { ws.close(); } catch (e) {}
                 };
             }
+
+            document.addEventListener('notification:sync', () => {
+                fetchNotifications();
+                fetchUnreadCount();
+            });
 
             // Initial fetch + WS connect
             fetchUnreadCount();

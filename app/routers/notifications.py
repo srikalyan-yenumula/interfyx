@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy import desc
 
 from app.database import get_db
+from app.core.realtime import notifications_manager
 from app.models.user import User
 from app.models.notification import Notification
 from app.schemas.notification import NotificationResponse
@@ -14,6 +15,17 @@ from app.utils.security import get_current_user
 logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api/notifications", tags=["Notifications"])
+
+
+async def push_unread_count(user_id: UUID, db: Session) -> None:
+    count = db.query(Notification).filter(
+        Notification.user_id == user_id,
+        Notification.is_read == False
+    ).count()
+    await notifications_manager.send_to_user(user_id, {
+        "type": "unread_count",
+        "data": {"count": count}
+    })
 
 @router.get("/", response_model=List[NotificationResponse])
 async def get_notifications(
@@ -67,6 +79,7 @@ async def mark_notification_read(
     notification.is_read = True
     db.commit()
     db.refresh(notification)
+    await push_unread_count(current_user.id, db)
     
     return notification
 
@@ -79,9 +92,10 @@ async def mark_all_read(
     db.query(Notification).filter(
         Notification.user_id == current_user.id,
         Notification.is_read == False
-    ).update({"is_read": True})
+    ).update({"is_read": True}, synchronize_session=False)
     
     db.commit()
+    await push_unread_count(current_user.id, db)
     return {"message": "All notifications marked as read"}
 
 @router.delete("/clear-all")
@@ -92,7 +106,8 @@ async def clear_all_notifications(
     """Delete all notifications for the current user."""
     db.query(Notification).filter(
         Notification.user_id == current_user.id
-    ).delete()
+    ).delete(synchronize_session=False)
     
     db.commit()
+    await push_unread_count(current_user.id, db)
     return {"message": "All notifications cleared"}
