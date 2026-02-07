@@ -759,7 +759,18 @@
                         const data = JSON.parse(event.data);
                         if (data.type === 'notification') {
                             const n = data.data;
-                            UI.showToast(n.content, 'info');
+                            // Skip showing toast if this is a message notification from the user we're currently chatting with
+                            const isActiveChat = n.type === 'message' && window.activeChatUserId && n.related_id === window.activeChatUserId;
+                            if (!isActiveChat) {
+                                // For message notifications, make toast clickable to open chat
+                                if (n.type === 'message' && n.related_id) {
+                                    UI.showToast(n.content, 'info', () => {
+                                        window.location.href = `/chat?user=${n.related_id}`;
+                                    });
+                                } else {
+                                    UI.showToast(n.content, 'info');
+                                }
+                            }
                             document.dispatchEvent(new CustomEvent('notification:new', { detail: n }));
                             fetchNotifications();
                         }

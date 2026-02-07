@@ -68,8 +68,8 @@ const Auth = {
 
 // UI Utilities
 const UI = {
-    // Show toast notification
-    showToast: (message, type = 'info') => {
+    // Show toast notification. Optional onClick callback for clickable toasts.
+    showToast: (message, type = 'info', onClick = null) => {
         const container = document.getElementById('toast-container');
         if (!container) return;
 
@@ -91,17 +91,29 @@ const UI = {
                 icon = '<svg class="w-5 h-5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>';
         }
 
-        toast.className = `flex items-center w-full max-w-sm p-4 mb-4 text-sm rounded-lg border shadow-sm toast-enter ${bgClass}`;
+        const cursorClass = onClick ? 'cursor-pointer hover:opacity-90' : '';
+        toast.className = `flex items-center w-full max-w-sm p-4 mb-4 text-sm rounded-lg border shadow-sm toast-enter ${bgClass} ${cursorClass}`;
         toast.innerHTML = `
             <div class="inline-flex items-center justify-center flex-shrink-0 w-8 h-8 rounded-lg">
                 ${icon}
             </div>
-            <div class="ml-3 text-sm font-normal">${message}</div>
-            <button type="button" class="ml-auto -mx-1.5 -my-1.5 rounded-lg focus:ring-2 p-1.5 inline-flex h-8 w-8 hover:bg-gray-200" onclick="this.parentElement.remove()">
+            <div class="ml-3 text-sm font-normal flex-1 toast-content">${message}</div>
+            <button type="button" class="ml-auto -mx-1.5 -my-1.5 rounded-lg focus:ring-2 p-1.5 inline-flex h-8 w-8 hover:bg-gray-200 toast-close-btn" onclick="event.stopPropagation(); this.parentElement.remove()">
                 <span class="sr-only">Close</span>
                 <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
             </button>
         `;
+
+        // Add click handler for the toast content area (not the close button)
+        if (onClick) {
+            toast.addEventListener('click', (e) => {
+                // Don't trigger if clicking the close button
+                if (!e.target.closest('.toast-close-btn')) {
+                    toast.remove();
+                    onClick();
+                }
+            });
+        }
 
         container.appendChild(toast);
 
@@ -214,7 +226,6 @@ const UI = {
                 if (mobileAdminLink) mobileAdminLink.classList.add('hidden');
             }
 
-            // Update profile link
             // Update profile link
             const profileLink = document.getElementById('nav-profile-link');
             const mobileProfileLink = document.getElementById('mobile-nav-profile-link');

@@ -368,6 +368,8 @@
         const currentUser = JSON.parse(localStorage.getItem('user_info') || '{}');
 
         let activeUserId = null;
+        // Expose active chat user globally so notification system can suppress duplicate popups
+        window.activeChatUserId = null;
         let ws = null;
         let wsConnected = false;
         let wsRetry = 0;
@@ -672,6 +674,7 @@
         // Open Chat
         const openChat = (userId, name, branch) => {
             activeUserId = userId;
+            window.activeChatUserId = userId; // Sync for notification suppression
 
             // Update UI
             document.getElementById('chat-empty-state').classList.add('hidden');
@@ -723,10 +726,9 @@
             const mobileHeader = document.getElementById('mobile-inbox-header');
             if (mobileHeader) mobileHeader.classList.remove('hidden');
 
-            // Optional: clear active user to stop polling? 
-            // activeUserId = null;  // Maybe keep it so if they go back it loads faster? 
-            // Let's keep polling for now or stop it? Standard is maybe stop polling if not visible.
-            // For simplicity, let's leave it.
+            // Clear active user so notifications show again for this user
+            activeUserId = null;
+            window.activeChatUserId = null;
         };
 
         // Fetch Messages
