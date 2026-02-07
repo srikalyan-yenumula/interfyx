@@ -125,7 +125,7 @@ def create_message(
             user_id=receiver_id,
             type="message",
             content=f"New message from {sender.name}",
-            related_id=message.id
+            related_id=sender.id  # Use sender ID so clicking redirects to chat with them
         )
         db.add(notification)
 
