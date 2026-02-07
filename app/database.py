@@ -1,6 +1,7 @@
 """Database connection and session management."""
 import logging
 from sqlalchemy import create_engine, text
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import sessionmaker, declarative_base
 from sqlalchemy.exc import SQLAlchemyError
 from alembic.migration import MigrationContext
@@ -21,17 +22,24 @@ engine_kwargs = {
 
 # SQLite doesn't support pooled options the same way as Postgres.
 if not normalized_db_url.startswith("sqlite"):
+    parsed_db_url = make_url(normalized_db_url)
+    db_host = (parsed_db_url.host or "").lower()
+    is_neon_pooler = "pooler." in db_host and db_host.endswith("neon.tech")
+
     engine_kwargs["pool_size"] = settings.sqlalchemy_pool_size
     engine_kwargs["max_overflow"] = settings.sqlalchemy_max_overflow
     engine_kwargs["pool_timeout"] = settings.sqlalchemy_pool_timeout
-    engine_kwargs["connect_args"] = {
+    connect_args = {
         "connect_timeout": 10,
         "application_name": "campus-interview-platform",
-        "options": (
+    }
+    # Neon pooler rejects startup "options". Keep compatibility automatically.
+    if not is_neon_pooler:
+        connect_args["options"] = (
             f"-c statement_timeout={settings.db_statement_timeout_ms} "
             "-c idle_in_transaction_session_timeout=60000"
-        ),
-    }
+        )
+    engine_kwargs["connect_args"] = connect_args
 else:
     engine_kwargs["connect_args"] = {"check_same_thread": False}
 
