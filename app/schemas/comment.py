@@ -7,7 +7,7 @@ from pydantic import BaseModel, Field, field_validator
 
 class CommentCreate(BaseModel):
     """Schema for creating a comment."""
-    content: str = Field(..., min_length=5, max_length=2000)
+    content: str = Field(..., min_length=1, max_length=2000)
     parent_id: Optional[UUID] = None  # For replies
 
 
