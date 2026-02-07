@@ -35,7 +35,7 @@ router = APIRouter(prefix="/api/chat", tags=["Chat"])
 
 
 async def push_notification_events(db: Session, user_id: UUID, notification: Notification) -> None:
-    notif_data = NotificationResponse.model_validate(notification).model_dump()
+    notif_data = NotificationResponse.model_validate(notification).model_dump(mode="json")
     await notifications_manager.send_to_user(user_id, {"type": "notification", "data": notif_data})
     count = db.query(Notification).filter(
         Notification.user_id == user_id,
@@ -527,7 +527,7 @@ async def send_message(
 
     # Push realtime to receiver and sender
     try:
-        payload = MessageResponse.model_validate(message).model_dump()
+        payload = MessageResponse.model_validate(message).model_dump(mode="json")
         await chat_manager.send_to_user(user_id, {"type": "message", "data": payload})
         await chat_manager.send_to_user(current_user.id, {"type": "message", "data": payload})
         if notification:

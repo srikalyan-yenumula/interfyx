@@ -133,7 +133,7 @@ async def chat_ws(
             try:
                 event = ChatSendEvent.model_validate(payload)
                 message, notification = create_message(db, user, event.to_user_id, event.content)
-                message_data = MessageResponse.model_validate(message).model_dump()
+                message_data = MessageResponse.model_validate(message).model_dump(mode="json")
 
                 # Deliver to receiver
                 await chat_manager.send_to_user(event.to_user_id, {"type": "message", "data": message_data})
@@ -146,7 +146,7 @@ async def chat_ws(
 
                 # Push notification + unread count
                 if notification:
-                    notif_data = NotificationResponse.model_validate(notification).model_dump()
+                    notif_data = NotificationResponse.model_validate(notification).model_dump(mode="json")
                     await notifications_manager.send_to_user(event.to_user_id, {"type": "notification", "data": notif_data})
                     await push_unread_count(db, event.to_user_id)
 
