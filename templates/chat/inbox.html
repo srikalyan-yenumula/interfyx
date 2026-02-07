@@ -368,7 +368,87 @@
         const currentUser = JSON.parse(localStorage.getItem('user_info') || '{}');
 
         let activeUserId = null;
-        let pollingInterval = null;
+        let ws = null;
+        let wsConnected = false;
+        let wsRetry = 0;
+        let fallbackInterval = null;
+
+        const startFallbackPolling = () => {
+            if (fallbackInterval) return;
+            fallbackInterval = setInterval(() => {
+                refreshConversations();
+                refreshRequests();
+                if (activeUserId) fetchMessages();
+            }, 10000);
+        };
+
+        const stopFallbackPolling = () => {
+            if (fallbackInterval) {
+                clearInterval(fallbackInterval);
+                fallbackInterval = null;
+            }
+        };
+
+        const handleChatEvent = (payload) => {
+            if (payload.type === 'message') {
+                const msg = payload.data;
+                if (activeUserId && (msg.sender_id === activeUserId || msg.receiver_id === activeUserId)) {
+                    fetchMessages();
+                }
+                refreshConversations();
+                return;
+            }
+            if (payload.type === 'message_ack') {
+                fetchMessages();
+                refreshConversations();
+                return;
+            }
+            if (payload.type === 'chat_request') {
+                refreshRequests();
+                UI.showToast('New chat request', 'info');
+                return;
+            }
+            if (payload.type === 'error') {
+                UI.showToast(payload.message || 'Chat error', 'error');
+            }
+        };
+
+        const connectChatWS = () => {
+            if (!Auth.isAuthenticated()) return;
+            if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) return;
+
+            const token = Auth.getToken();
+            if (!token) return;
+
+            const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
+            ws = new WebSocket(`${protocol}://${window.location.host}/ws/chat?token=${token}`);
+
+            ws.onopen = () => {
+                wsConnected = true;
+                wsRetry = 0;
+                stopFallbackPolling();
+            };
+
+            ws.onmessage = (event) => {
+                try {
+                    const payload = JSON.parse(event.data);
+                    handleChatEvent(payload);
+                } catch (e) {
+                    console.error('Bad WS payload', e);
+                }
+            };
+
+            ws.onclose = () => {
+                wsConnected = false;
+                startFallbackPolling();
+                const delay = Math.min(30000, 1000 * Math.pow(2, wsRetry++));
+                setTimeout(connectChatWS, delay);
+            };
+
+            ws.onerror = () => {
+                try { ws.close(); } catch (e) {}
+            };
+        };
 
         // Utility: Convert URLs in text to clickable links
         const linkifyText = (text) => {
@@ -594,9 +674,7 @@
             // Initial fetch
             fetchMessages();
 
-            // Start polling
-            if (pollingInterval) clearInterval(pollingInterval);
-            pollingInterval = setInterval(fetchMessages, 3000);
+            // No polling; WS will push new messages
         };
 
         // Close Chat (Mobile Back)
@@ -699,15 +777,25 @@
             input.value = '';
 
             try {
-                const res = await fetch(`/api/chat/messages/${activeUserId}`, {
-                    method: 'POST',
-                    headers: Auth.getHeaders(),
-                    body: JSON.stringify({ content })
-                });
+                if (wsConnected && ws && ws.readyState === WebSocket.OPEN) {
+                    const clientId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+                    ws.send(JSON.stringify({
+                        type: 'send_message',
+                        to_user_id: activeUserId,
+                        content,
+                        client_id: clientId
+                    }));
+                } else {
+                    const res = await fetch(`/api/chat/messages/${activeUserId}`, {
+                        method: 'POST',
+                        headers: Auth.getHeaders(),
+                        body: JSON.stringify({ content })
+                    });
 
-                if (res.ok) {
-                    fetchMessages(); // Update immediately
-                    refreshConversations(); // Update side list (last message)
+                    if (res.ok) {
+                        fetchMessages(); // Update immediately
+                        refreshConversations(); // Update side list (last message)
+                    }
                 }
             } catch (e) { UI.showToast('Failed to send', 'error'); }
         });
@@ -730,27 +818,9 @@
         // Always fetch requests on load to update the badge
         refreshRequests();
 
-        // Polling for conversation list updates (every 5 seconds)
-        // Also poll requests to keep badge updated
-        setInterval(() => {
-            // Poll active tab data
-            if (!listChats.classList.contains('hidden')) {
-                refreshConversations();
-            } else {
-                refreshRequests();
-            }
-
-            // Periodically check the other one too?
-            // For now, let's just fetch both if possible, or alternate.
-            // Simple: Just fetch both. It's not that heavy.
-            if (!listChats.classList.contains('hidden')) {
-                // If viewing chats, also peek requests for badge?
-                refreshRequests();
-            } else {
-                // If viewing requests, also peek chats for badge?
-                refreshConversations();
-            }
-        }, 5000);
+        // Start WS + fallback polling
+        connectChatWS();
+        startFallbackPolling();
 
         // Report Logic
         let reportTarget = null;

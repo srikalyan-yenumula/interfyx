@@ -7,25 +7,19 @@ from app.models.experience import InterviewExperience, Upvote, PlacementType, Di
 from app.utils.security import create_access_token
 
 def test_auth_domain_restriction(client: TestClient):
-    """Test that only configured domain emails are allowed."""
-    # Invalid domain - Pydantic raises 422
-    response = client.post("/api/auth/request-login", json={"email": "hacker@gmail.com"})
-    assert response.status_code == 422
-    # Pydantic detail structure is a list
-    assert "detail" in response.json()
-
-    # Valid domain
-    response = client.post("/api/auth/request-login", json={"email": "student@college.edu"})
-    assert response.status_code == 200
+    """Auth protection sanity check for Google-auth flow."""
+    response = client.get("/api/auth/me")
+    assert response.status_code in (401, 403)
 
 def test_admin_suspension_blocks_login(client: TestClient, db_session: Session):
-    """Test that suspended users cannot request OTP."""
+    """Suspended users must be blocked from authenticated API usage."""
     # Create suspended user
     user = User(email="suspended@college.edu", is_suspended=True)
     db_session.add(user)
     db_session.commit()
 
-    response = client.post("/api/auth/request-login", json={"email": "suspended@college.edu"})
+    token = create_access_token({"sub": str(user.id)})
+    response = client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
     assert response.status_code == 403
     assert "suspended" in response.json()["detail"]
 

@@ -18,6 +18,7 @@ Output:
 import sys
 import json
 import logging
+from pathlib import Path
 from sqlalchemy import create_engine, text
 from alembic.migration import MigrationContext
 from alembic.script import ScriptDirectory
@@ -33,7 +34,8 @@ def verify():
         "checks": {
             "env": "unknown",
             "db_connection": "unknown",
-            "migrations": "unknown"
+            "migrations": "unknown",
+            "frontend_assets": "unknown"
         },
         "details": []
     }
@@ -81,6 +83,17 @@ def verify():
             if results["checks"]["migrations"] == "unknown":
                 results["checks"]["migrations"] = "failed"
                 results["details"].append(f"Migration check error: {e}")
+            raise
+
+        # 4. Check frontend build artifact
+        try:
+            css_artifact = Path("static/css/tailwind-built.css")
+            if not css_artifact.exists() or css_artifact.stat().st_size == 0:
+                raise Exception("Missing or empty static/css/tailwind-built.css")
+            results["checks"]["frontend_assets"] = "passed"
+        except Exception as e:
+            results["checks"]["frontend_assets"] = "failed"
+            results["details"].append(f"Frontend asset check failed: {e}")
             raise
 
         # Success

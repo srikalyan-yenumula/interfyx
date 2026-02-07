@@ -98,7 +98,6 @@ def build_experience_response(experience: InterviewExperience, current_user_id: 
         "overall_experience": experience.overall_experience,
         "is_flagged": experience.is_flagged,
         "rounds": [RoundResponse.model_validate(r) for r in experience.rounds],
-        "rounds": [RoundResponse.model_validate(r) for r in experience.rounds],
         "user_has_upvoted": user_has_upvoted,
         "is_author": current_user_id == experience.user_id if current_user_id else False
     }
@@ -530,25 +529,8 @@ async def toggle_save(
         action = "added"
     
     db.commit()
-    
-    db.commit()
-    
+
     return {"action": action}
-
-
-@router.get("/{experience_id}/is-saved")
-async def check_is_saved(
-    experience_id: UUID,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
-):
-    """Check if experience is saved by current user."""
-    saved = db.query(SavedExperience).filter(
-        SavedExperience.user_id == current_user.id,
-        SavedExperience.experience_id == experience_id
-    ).first()
-    
-    return {"is_saved": saved is not None}
 
 
 @router.get("/my/list", response_model=List[ExperienceListItem])

@@ -1,163 +1,51 @@
-# Campus Interview Platform - Product Documentation
+# Campus Interview Platform - Product and Runtime Notes
 
-**Date:** February 4, 2026  
-**Version:** 1.1  
-**Status:** Production Ready
+**Version:** 2.0 Hardened MVP  
+**Date:** February 7, 2026
 
----
+## Product Scope
 
-## 1. Product Overview
+- Interview experience publishing and discovery
+- Moderated comments and reporting
+- Request-based one-to-one chat
+- Notification center with realtime push + unread sync
+- Admin moderation and audit actions
 
-### Mission
-The Campus Interview Platform is a community-driven web application that helps students learn from real interview experiences shared by peers and alumni. It makes placement preparation transparent, searchable, and safer by combining curated content with strong moderation and privacy controls.
+## Authentication and Access
 
-### What the Product Does
-* Provides a structured repository of interview experiences.
-* Enables peer-to-peer discussion and mentorship.
-* Allows verified college-based access and accountability.
-* Supports moderation workflows and audit trails for safety.
+- Google OAuth only (`/api/auth/login/google`, `/api/auth/google/callback`)
+- Domain restriction enforced by `ALLOWED_EMAIL_DOMAIN`
+- JWT bearer auth for APIs and WebSockets
+- Suspended users are blocked from authenticated access
 
-### Primary Users
-* **Students (Juniors/Seniors):** Read, share, and discuss interview experiences.
-* **Alumni:** Contribute insights and guidance.
-* **Admins:** Moderate content and handle safety, abuse, and data integrity.
+## Runtime Contracts
 
----
+- Health endpoint: `/health` (DB + migration state)
+- Notifications API: `/api/notifications?limit=&offset=&unread_only=`
+- WebSockets:
+  - `/ws/notifications?token=...`
+  - `/ws/chat?token=...`
 
-## 2. Core Features
+## Reliability and Safety
 
-### Interview Experiences
-* Structured entries including company, role, year, placement type, difficulty, result, and rounds.
-* Supports anonymous posting to reduce social friction while keeping auditability.
-* Engagement tools: views, upvotes, and saves.
+- Startup fails fast when DB is down or migrations mismatch
+- SQLAlchemy pre-ping, statement timeout, and pool tuning enabled
+- Production/staging config rejects:
+  - wildcard CORS
+  - missing or weak secrets
+  - sqlite database URLs
+- WS payload validation, size limits, and abuse throttling enabled
 
-### Comments and Discussions
-* Threaded comments with one-level nesting.
-* Reporting for abusive content.
-* Optional comment disabling per post.
+## Deployment
 
-### Chat and Mentorship
-* Request-based chat (accept/reject flow).
-* Spam prevention with explicit user consent.
-* Admin visibility for safety investigations.
+- Render staging + production services defined in `render.yaml`
+- CI checks run tests, migrations, startup verification, dependency audit, and CSS build
+- Deploy workflow enforces predeploy verification and smoke tests
 
-### College Verification and Requests
-* Users select a verified college during onboarding.
-* If the college is missing, users can submit a request.
-* Admins can approve, reject, or edit requested college names.
+## Operations
 
-### Moderation and Safety
-* Admin dashboard for reports, flagged content, users, chats, and experiences.
-* Ability to suspend users, remove content, and resolve reports.
-* Full audit logging of admin actions.
-
----
-
-## 3. User Lifecycle
-
-### Authentication
-* Passwordless OTP login (email-based).
-* JWT used for session access.
-
-### Onboarding
-* Required: name, branch, batch year, roll number, and college selection.
-* Roll number is immutable post-onboarding for integrity.
-
-### Roles
-* **Student/Alumni:** Content creation and interaction.
-* **Admin:** Moderation, audit access, and user management.
-
----
-
-## 4. Feed, Search, and Discovery
-
-### Sorting
-* Latest
-* Most Helpful (engagement-weighted)
-* Most Viewed
-
-### Filters
-* Company
-* Role
-* Batch year
-* Difficulty
-* Result
-* Same college filter
-
----
-
-## 5. Moderation Workflow
-
-### Reports
-* Users can report experiences, comments, chats, or profiles.
-* Admins can resolve or dismiss reports.
-
-### Flagged Content
-* Auto-flagging supports additional safety review.
-* Admins can approve or remove.
-
-### College Requests
-* Admins can approve with name edits, reject, or manage college lists directly.
-
----
-
-## 6. Privacy and Safety
-
-### Anonymous Posting
-* Publicly anonymous, internally traceable for moderation.
-
-### Roll Number Protection
-* Never exposed publicly.
-
-### Admin Audit Log
-* Every sensitive action is logged with admin ID, action type, target, and timestamp.
-
----
-
-## 7. System Architecture
-
-* **Backend:** FastAPI (Python)
-* **Database:** PostgreSQL
-* **Frontend:** Jinja2 templates + Tailwind CSS + Vanilla JS
-* **ORM:** SQLAlchemy
-* **Migrations:** Alembic
-
----
-
-## 8. Database Highlights
-
-Key tables:
-* `users`
-* `interview_experiences`
-* `experience_rounds`
-* `comments`
-* `messages`
-* `chat_requests`
-* `reports`
-* `admin_actions`
-* `colleges`
-* `college_requests`
-
----
-
-## 9. Deployment and Operations
-
-### Required Environment Variables
-* `DATABASE_URL`
-* `SECRET_KEY`
-* `ADMIN_EMAIL`
-
-### Setup Checklist
-1. Run migrations: `alembic upgrade head`
-2. Seed colleges: `python scripts/seed_colleges.py`
-3. Verify admin access and moderation endpoints
-
----
-
-## 10. Roadmap (Optional Enhancements)
-
-* Multi-college tenancy
-* Real-time chat via WebSockets
-* Full-text search
-* Analytics dashboard for placement trends
-* Advanced verification badges
+- Runbooks and release procedures:
+  - `docs/operations/release-checklist.md`
+  - `docs/operations/rollback-playbook.md`
+  - `docs/operations/oncall-runbook.md`
+  - `docs/operations/backup-restore.md`

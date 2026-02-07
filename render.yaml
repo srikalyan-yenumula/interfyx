@@ -1,12 +1,70 @@
 services:
   - type: web
-    name: campus-interview-platform
+    name: interfyx-staging
     env: python
-    plan: free
+    plan: starter
+    autoDeploy: true
     buildCommand: pip install -r requirements.txt
+    preDeployCommand: python -m alembic upgrade head && python verify_production.py
     startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
     envVars:
+      - key: ENV
+        value: staging
+      - key: STATIC_ASSET_VERSION
+        value: staging
       - key: DATABASE_URL
         sync: false
+      - key: JWT_SECRET_KEY
+        sync: false
       - key: SECRET_KEY
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: SENTRY_DSN_BACKEND
+        sync: false
+      - key: SENTRY_DSN_FRONTEND
+        sync: false
+
+  - type: web
+    name: interfyx
+    env: python
+    plan: starter
+    autoDeploy: false
+    buildCommand: pip install -r requirements.txt
+    preDeployCommand: python -m alembic upgrade head && python verify_production.py
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: ENV
+        value: production
+      - key: STATIC_ASSET_VERSION
+        sync: false
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET_KEY
+        sync: false
+      - key: SECRET_KEY
+        sync: false
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: ADMIN_EMAIL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: ALLOWED_HOSTS
+        sync: false
+      - key: SENTRY_DSN_BACKEND
+        sync: false
+      - key: SENTRY_DSN_FRONTEND
         sync: false

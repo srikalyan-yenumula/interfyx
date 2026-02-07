@@ -1,5 +1,6 @@
 """Authentication router with Google OAuth login."""
 import re
+import logging
 from fastapi import APIRouter, Depends, HTTPException, status, Request
 from sqlalchemy.orm import Session
 from authlib.integrations.starlette_client import OAuth
@@ -19,6 +20,7 @@ from app.config import get_settings
 
 router = APIRouter(prefix="/api/auth", tags=["Authentication"])
 settings = get_settings()
+logger = logging.getLogger(__name__)
 
 # OAuth Configuration
 oauth = OAuth()
@@ -49,17 +51,18 @@ async def auth_google_callback(request: Request, db: Session = Depends(get_db)):
     Handle Google OAuth Callback.
     1. Verify Token
     2. Get User Info
-    3. Check Domain
+    3. Optionally Check Domain (if configured)
     4. Login/Register User
     5. Issue JWT
     """
     try:
         token = await oauth.google.authorize_access_token(request)
-    except Exception as e:
+    except Exception as exc:
+        logger.warning("google_auth_callback_failed", extra={"error": str(exc)})
         # Catch OAuth errors (e.g. user cancelled)
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"Google Login Failed: {str(e)}"
+            detail="Google Login failed" if settings.is_production else f"Google Login failed: {str(exc)}"
         )
         
     user_info = token.get('userinfo')
@@ -75,12 +78,13 @@ async def auth_google_callback(request: Request, db: Session = Depends(get_db)):
             detail="Could not retrieve email from Google"
         )
         
-    # Domain Check (if strictly required, but usually Google Auth is enough)
-    # if settings.allowed_email_domain and not email.endswith(f"@{settings.allowed_email_domain}"):
-    #     raise HTTPException(
-    #         status_code=status.HTTP_403_FORBIDDEN,
-    #         detail=f"Only emails from {settings.allowed_email_domain} are allowed."
-    #     )
+    # Domain policy enforcement
+    allowed_domain = settings.allowed_email_domain.lower().strip()
+    if allowed_domain and not email.lower().endswith(f"@{allowed_domain}"):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Only emails from {allowed_domain} are allowed."
+        )
 
     # Database Logic
     user = db.query(User).filter(User.email == email).first()
@@ -89,12 +93,12 @@ async def auth_google_callback(request: Request, db: Session = Depends(get_db)):
         # Create new user
         user = User(email=email)
         user.name = user_info.get('name', 'Unknown')
-        user.email_verified = True # Trusted from Google
+        user.email_verified = bool(user_info.get("email_verified", True))
         db.add(user)
     else:
         # Update existing info
         if not user.email_verified:
-            user.email_verified = True
+            user.email_verified = bool(user_info.get("email_verified", True))
     
     # Dynamic Admin check
     if settings.admin_email and email.lower() == settings.admin_email.lower():
@@ -115,12 +119,15 @@ async def auth_google_callback(request: Request, db: Session = Depends(get_db)):
     # Return HTML page that saves token and redirects
     from fastapi.templating import Jinja2Templates
     templates = Jinja2Templates(directory="templates")
-    
-    return templates.TemplateResponse("auth/callback.html", {
+
+    response = templates.TemplateResponse("auth/callback.html", {
         "request": request,
         "access_token": access_token,
         "requires_onboarding": not user.onboarding_completed
     })
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Pragma"] = "no-cache"
+    return response
 
 
 # Onboarding and Me routes remain the same

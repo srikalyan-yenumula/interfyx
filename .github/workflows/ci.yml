@@ -1,0 +1,87 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  backend-and-frontend-quality:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: campus_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd="pg_isready -U postgres -d campus_ci"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=5
+    env:
+      ENV: development
+      STATIC_ASSET_VERSION: ci-${{ github.sha }}
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/campus_ci
+      JWT_SECRET_KEY: test-secret-key-with-length-at-least-32-characters
+      SECRET_KEY: test-session-secret-with-length-at-least-32-characters
+      GOOGLE_CLIENT_ID: test-google-client-id
+      GOOGLE_CLIENT_SECRET: test-google-client-secret
+      CORS_ORIGINS: http://localhost:8000,http://127.0.0.1:8000
+      ALLOWED_HOSTS: localhost,127.0.0.1,testserver
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          npm ci
+
+      - name: Build pinned frontend CSS assets
+        run: npm run build:css
+
+      - name: Migration sanity check
+        run: python -m alembic upgrade head
+
+      - name: Run deterministic test suite
+        run: python -m pytest
+
+      - name: Startup verification
+        run: python verify_production.py
+
+      - name: Static import/compile checks
+        run: python -m compileall app
+
+  dependency-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pip-audit
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Audit dependencies (fail on known vulnerabilities)
+        run: pip-audit --strict --desc

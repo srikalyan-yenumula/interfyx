@@ -1,6 +1,4 @@
-"""Security utilities: JWT and OTP handling."""
-import secrets
-import hashlib
+"""Security utilities for JWT authentication and role checks."""
 from uuid import UUID
 from datetime import datetime, timedelta, timezone
 from typing import Optional
@@ -38,7 +36,29 @@ def decode_access_token(token: str) -> dict:
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired token",
             headers={"WWW-Authenticate": "Bearer"},
-        )
+        ) 
+
+
+def get_user_from_token(token: str, db: Session) -> Optional[User]:
+    """Validate JWT from a raw token string and return user or None (for WebSocket auth)."""
+    if not token:
+        return None
+    try:
+        payload = jwt.decode(token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm])
+        user_id = payload.get("sub")
+        if not user_id:
+            return None
+        try:
+            user_uuid = UUID(str(user_id))
+        except ValueError:
+            return None
+
+        user = db.query(User).filter(User.id == user_uuid).first()
+        if not user or user.is_suspended:
+            return None
+        return user
+    except Exception:
+        return None
 
 
 def validate_email_format(email: str) -> bool:
@@ -112,8 +132,13 @@ async def get_optional_current_user(
         user_id = payload.get("sub")
         if not user_id:
             return None
-            
-        user = db.query(User).filter(User.id == user_id).first()
+
+        try:
+            user_uuid = UUID(str(user_id))
+        except ValueError:
+            return None
+
+        user = db.query(User).filter(User.id == user_uuid).first()
         if not user or user.is_suspended:
             return None
             

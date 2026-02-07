@@ -1,14 +1,14 @@
 import logging
 from typing import List
 from uuid import UUID
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import desc
 
 from app.database import get_db
 from app.models.user import User
 from app.models.notification import Notification
-from app.schemas.notification import NotificationResponse, NotificationUpdate
+from app.schemas.notification import NotificationResponse
 from app.utils.security import get_current_user
 
 logger = logging.getLogger(__name__)
@@ -17,14 +17,19 @@ router = APIRouter(prefix="/api/notifications", tags=["Notifications"])
 
 @router.get("/", response_model=List[NotificationResponse])
 async def get_notifications(
-    limit: int = 50,
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+    unread_only: bool = False,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     """Get notifications for the current user."""
-    notifications = db.query(Notification).filter(
+    query = db.query(Notification).filter(
         Notification.user_id == current_user.id
-    ).order_by(desc(Notification.created_at)).limit(limit).all()
+    )
+    if unread_only:
+        query = query.filter(Notification.is_read == False)
+    notifications = query.order_by(desc(Notification.created_at)).offset(offset).limit(limit).all()
     
     return notifications
 

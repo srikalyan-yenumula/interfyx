@@ -13,13 +13,29 @@ logger = logging.getLogger(__name__)
 settings = get_settings()
 
 # Create SQLAlchemy engine
-engine = create_engine(
-# Handle 'postgres://' from some providers (Render/Neon) for SQLAlchemy
-    settings.database_url.replace("postgres://", "postgresql://", 1),
-    pool_pre_ping=True,
-    pool_size=10,
-    max_overflow=20
-)
+normalized_db_url = settings.database_url.replace("postgres://", "postgresql://", 1)
+engine_kwargs = {
+    "pool_pre_ping": True,
+    "pool_recycle": 1800,
+}
+
+# SQLite doesn't support pooled options the same way as Postgres.
+if not normalized_db_url.startswith("sqlite"):
+    engine_kwargs["pool_size"] = settings.sqlalchemy_pool_size
+    engine_kwargs["max_overflow"] = settings.sqlalchemy_max_overflow
+    engine_kwargs["pool_timeout"] = settings.sqlalchemy_pool_timeout
+    engine_kwargs["connect_args"] = {
+        "connect_timeout": 10,
+        "application_name": "campus-interview-platform",
+        "options": (
+            f"-c statement_timeout={settings.db_statement_timeout_ms} "
+            "-c idle_in_transaction_session_timeout=60000"
+        ),
+    }
+else:
+    engine_kwargs["connect_args"] = {"check_same_thread": False}
+
+engine = create_engine(normalized_db_url, **engine_kwargs)
 
 # Session factory
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

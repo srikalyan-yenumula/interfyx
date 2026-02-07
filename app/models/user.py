@@ -1,4 +1,4 @@
-"""User model with OTP-based authentication."""
+"""User model for Google OAuth authenticated users."""
 import uuid
 from datetime import datetime, timezone
 from sqlalchemy import Column, String, Boolean, Integer, DateTime, Enum as SQLEnum, ForeignKey
@@ -36,12 +36,12 @@ class User(Base):
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     email = Column(String(255), unique=True, nullable=False, index=True)
     
-    # OTP Authentication
+    # Legacy OTP fields retained for backward schema compatibility.
     email_verified = Column(Boolean, default=False)
     otp_hash = Column(String(255), nullable=True)
     otp_expires_at = Column(DateTime(timezone=True), nullable=True)
-    
-    # Rate Limiting
+
+    # Legacy OTP rate limiting fields retained for compatibility.
     last_otp_request_at = Column(DateTime(timezone=True), nullable=True)
     otp_request_count = Column(Integer, default=0)
     

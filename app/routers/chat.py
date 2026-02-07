@@ -5,11 +5,12 @@ from uuid import UUID
 from pydantic import BaseModel
 from fastapi import APIRouter, Depends, HTTPException, status, Query
 from sqlalchemy.orm import Session
-from sqlalchemy import or_, and_, desc, func
+from sqlalchemy import or_, and_, desc
 
 from app.database import get_db
 from app.models.user import User
 from app.models.message import ChatRequest, Message, BlockedUser, ChatRequestStatus
+from app.core.realtime import chat_manager, notifications_manager
 from app.models.notification import Notification
 from app.models.experience import InterviewExperience
 from app.schemas.message import (
@@ -23,10 +24,24 @@ from app.schemas.message import (
     BlockedUserResponse
 )
 from app.utils.security import get_current_user
+from app.schemas.notification import NotificationResponse
+from app.services.chat_service import is_blocked, has_accepted_chat, can_view_chat, create_message
+from app.config import get_settings
 
 logger = logging.getLogger(__name__)
+settings = get_settings()
 
 router = APIRouter(prefix="/api/chat", tags=["Chat"])
+
+
+async def push_notification_events(db: Session, user_id: UUID, notification: Notification) -> None:
+    notif_data = NotificationResponse.model_validate(notification).model_dump()
+    await notifications_manager.send_to_user(user_id, {"type": "notification", "data": notif_data})
+    count = db.query(Notification).filter(
+        Notification.user_id == user_id,
+        Notification.is_read == False
+    ).count()
+    await notifications_manager.send_to_user(user_id, {"type": "unread_count", "data": {"count": count}})
 
 
 class ContactAdminRequest(BaseModel):
@@ -44,7 +59,7 @@ async def contact_admin(
         raise HTTPException(status_code=400, detail="Reason cannot be empty")
 
     # 1. Deterministic Admin Selection
-    admin_email = "okaticheppali@gmail.com"
+    admin_email = settings.admin_email
     admin = db.query(User).filter(User.email == admin_email).first()
     
     if not admin:
@@ -121,70 +136,6 @@ async def contact_admin(
         db.rollback()
         logger.error(f"Failed to contact admin: {e}")
         raise HTTPException(status_code=500, detail="Failed to send request")
-
-
-def is_blocked(db: Session, user1_id: UUID, user2_id: UUID) -> bool:
-    """Check if either user has blocked the other."""
-    block = db.query(BlockedUser).filter(
-        or_(
-            and_(BlockedUser.blocker_id == user1_id, BlockedUser.blocked_id == user2_id),
-            and_(BlockedUser.blocker_id == user2_id, BlockedUser.blocked_id == user1_id)
-        )
-    ).first()
-    return block is not None and not block.is_muted
-
-
-def has_accepted_chat(db: Session, user1_id: UUID, user2_id: UUID) -> bool:
-    """Check if there's an accepted chat request between users."""
-    request = db.query(ChatRequest).filter(
-        or_(
-            and_(ChatRequest.sender_id == user1_id, ChatRequest.receiver_id == user2_id),
-            and_(ChatRequest.sender_id == user2_id, ChatRequest.receiver_id == user1_id)
-        ),
-        ChatRequest.status == ChatRequestStatus.ACCEPTED
-    ).first()
-    return request is not None
-
-
-def can_view_chat(db: Session, user1_id: UUID, user2_id: UUID) -> bool:
-    """Check if user can view chat (Accepted OR Pending)."""
-    request = db.query(ChatRequest).filter(
-        or_(
-            and_(ChatRequest.sender_id == user1_id, ChatRequest.receiver_id == user2_id),
-            and_(ChatRequest.sender_id == user2_id, ChatRequest.receiver_id == user1_id)
-        ),
-        ChatRequest.status.in_([ChatRequestStatus.ACCEPTED, ChatRequestStatus.PENDING])
-    ).first()
-    return request is not None
-
-
-def check_rate_limit(db: Session, user_id: UUID):
-    """Enforce 1 message per second rate limit."""
-    last_msg = db.query(Message.created_at).filter(
-        Message.sender_id == user_id
-    ).order_by(desc(Message.created_at)).first()
-    
-    if last_msg:
-        # DB stores timezone-aware now, but if using SQLite it might be naive.
-        # We ensure 'now' is compatible with whatever the DB gave us if possible,
-        # OR we treat everything as UTC.
-        
-        last_created_at = last_msg.created_at
-        now = datetime.now(timezone.utc)
-        
-        if last_created_at.tzinfo is None:
-            # If DB returned naive, assume it was UTC (as per our previous default=utcnow)
-            # Make it aware for comparison
-            last_created_at = last_created_at.replace(tzinfo=timezone.utc)
-            
-        time_diff = (now - last_created_at).total_seconds()
-        
-        if time_diff < 1.0:
-            logger.warning(f"Rate limit exceeded for user {user_id}")
-            raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail="Rate limit exceeded. Please wait a second."
-            )
 
 
 # --- Chat Requests ---
@@ -296,6 +247,25 @@ async def send_chat_request(
         db.commit()
     except Exception as e:
         logger.error(f"Failed to send notification: {e}")
+
+    # Push realtime events
+    try:
+        data_payload = {
+            "id": chat_request.id,
+            "sender_id": chat_request.sender_id,
+            "receiver_id": chat_request.receiver_id,
+            "status": chat_request.status,
+            "created_at": chat_request.created_at,
+            "sender_name": current_user.name,
+            "receiver_name": target_user.name if target_user else None,
+            "last_message": None,
+            "is_anonymous": chat_request.is_anonymous
+        }
+        await chat_manager.send_to_user(user_id, {"type": "chat_request", "data": data_payload})
+        if "notif" in locals() and notif:
+            await push_notification_events(db, user_id, notif)
+    except Exception as e:
+        logger.error(f"Failed to push chat_request realtime event: {e}")
     
     receiver_name = target_user.name
     if chat_request.is_anonymous:
@@ -393,6 +363,23 @@ async def update_chat_request(
     chat_request.status = data.status
     db.commit()
     db.refresh(chat_request)
+
+    # Push realtime update to sender
+    try:
+        data_payload = {
+            "id": chat_request.id,
+            "sender_id": chat_request.sender_id,
+            "receiver_id": chat_request.receiver_id,
+            "status": chat_request.status,
+            "created_at": chat_request.created_at,
+            "sender_name": chat_request.sender.name if chat_request.sender else None,
+            "receiver_name": chat_request.receiver.name if chat_request.receiver else None,
+            "last_message": None,
+            "is_anonymous": chat_request.is_anonymous
+        }
+        await chat_manager.send_to_user(chat_request.sender_id, {"type": "chat_request", "data": data_payload})
+    except Exception as e:
+        logger.error(f"Failed to push chat_request update: {e}")
     
     return {
         "id": chat_request.id,
@@ -464,7 +451,10 @@ async def list_conversations(
         })
     
     # Sort by last message time
-    conversations.sort(key=lambda x: x["last_message_at"] or req.created_at, reverse=True)
+    conversations.sort(
+        key=lambda x: x["last_message_at"] or datetime.min.replace(tzinfo=timezone.utc),
+        reverse=True
+    )
     
     return conversations
 
@@ -532,59 +522,18 @@ async def send_message(
     db: Session = Depends(get_db)
 ):
     """Send a message to a user."""
-    # 1. Rate Limiting
-    check_rate_limit(db, current_user.id)
-    
-    if user_id == current_user.id:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail="Cannot send message to yourself"
-        )
-    
-    # 2. Strict Relationship Checks
-    if not has_accepted_chat(db, current_user.id, user_id):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="No accepted chat with this user. Send a chat request first."
-        )
-    
-    # 3. Block Check
-    if is_blocked(db, current_user.id, user_id):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail="Cannot send message to this user"
-        )
-    
-    # 4. Create Message
-    message = Message(
-        sender_id=current_user.id,
-        receiver_id=user_id,
-        content=data.content
-    )
-    db.add(message)
-    db.commit()
-    db.refresh(message)
-    
-    # Create notification (if not muted)
-    # Check if receiver has muted sender
-    mute_check = db.query(BlockedUser).filter(
-        BlockedUser.blocker_id == user_id,
-        BlockedUser.blocked_id == current_user.id,
-        BlockedUser.is_muted == True
-    ).first()
-    
-    if not mute_check:
-        notif = Notification(
-            user_id=user_id,
-            type="message",
-            content=f"New message from {current_user.name}",
-            related_id=message.id
-        )
-        db.add(notif)
-        db.commit()
-    
-    logger.info(f"Message sent: {message.id} (user {current_user.id} -> {user_id})")
-    
+    message, notification = create_message(db, current_user, user_id, data.content)
+
+    # Push realtime to receiver and sender
+    try:
+        payload = MessageResponse.model_validate(message).model_dump()
+        await chat_manager.send_to_user(user_id, {"type": "message", "data": payload})
+        await chat_manager.send_to_user(current_user.id, {"type": "message", "data": payload})
+        if notification:
+            await push_notification_events(db, user_id, notification)
+    except Exception as e:
+        logger.error(f"Failed to push realtime message: {e}")
+
     return message
 
 

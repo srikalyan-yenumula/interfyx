@@ -1,6 +1,8 @@
 """FastAPI application entry point."""
 import logging
 import sys
+from time import perf_counter
+from uuid import uuid4
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, status
@@ -8,17 +10,22 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.middleware.cors import CORSMiddleware
+from jose import JWTError, jwt
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from app.database import engine, check_db_state
-from app.routers import auth, experiences, comments, profiles, chat, admin, notifications, colleges
+from app.routers import auth, experiences, comments, profiles, chat, admin, notifications, colleges, realtime
 from app.config import get_settings
 from app.core.exceptions import StartupError
 from app.core.logging import configure_logging
+from app.core.observability import configure_observability
 
 # 1. Configure Logging immediately
 configure_logging()
 logger = logging.getLogger(__name__)
 settings = get_settings()
+configure_observability(settings)
 
 
 @asynccontextmanager
@@ -64,16 +71,33 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=origins,
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["Authorization", "Content-Type", "X-Request-ID"],
 )
+
+if settings.allowed_hosts:
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=settings.allowed_hosts)
+
+# Render/edge proxy aware request handling for secure scheme and source IP.
+if settings.is_runtime_hardened:
+    app.add_middleware(ProxyHeadersMiddleware, trusted_hosts="*")
 
 # Session Middleware (Required for Google OAuth)
 from starlette.middleware.sessions import SessionMiddleware
-app.add_middleware(SessionMiddleware, secret_key=settings.secret_key)
+app.add_middleware(
+    SessionMiddleware,
+    secret_key=settings.secret_key,
+    https_only=settings.is_production,
+    same_site="lax",
+    session_cookie="interfyx_session",
+    max_age=settings.access_token_expire_minutes * 60,
+)
 
 # Constants for templates
 templates = Jinja2Templates(directory="templates")
+templates.env.globals["sentry_dsn_frontend"] = settings.sentry_dsn_frontend
+templates.env.globals["app_env"] = settings.env
+templates.env.globals["static_asset_version"] = settings.static_asset_version
 
 # Mount static files
 app.mount("/static", StaticFiles(directory="static"), name="static")
@@ -87,6 +111,67 @@ app.include_router(chat.router)
 app.include_router(admin.router)
 app.include_router(notifications.router)
 app.include_router(colleges.router)
+app.include_router(realtime.router)
+
+# Request logging + security headers
+@app.middleware("http")
+async def request_context_and_security_headers(request: Request, call_next):
+    def get_user_context() -> str | None:
+        auth_header = request.headers.get("authorization", "")
+        if not auth_header.lower().startswith("bearer "):
+            return None
+        token = auth_header.split(" ", 1)[1].strip()
+        if not token:
+            return None
+        try:
+            payload = jwt.decode(token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm])
+            sub = payload.get("sub")
+            return str(sub) if sub else None
+        except JWTError:
+            return None
+
+    request_id = request.headers.get("x-request-id") or str(uuid4())
+    request.state.request_id = request_id
+    started = perf_counter()
+    user_id = get_user_context()
+    response = await call_next(request)
+    latency_ms = round((perf_counter() - started) * 1000, 2)
+    response.headers["X-Request-ID"] = request_id
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["X-Permitted-Cross-Domain-Policies"] = "none"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Cross-Origin-Opener-Policy"] = "same-origin"
+    response.headers["Cross-Origin-Resource-Policy"] = "same-origin"
+    response.headers["Content-Security-Policy"] = (
+        "default-src 'self'; "
+        "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://browser.sentry-cdn.com https://cdn.tailwindcss.com; "
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; "
+        "font-src 'self' https://fonts.gstatic.com data:; "
+        "img-src 'self' data:; "
+        "connect-src 'self' https: wss: ws:; "
+        "frame-ancestors 'none'; "
+        "base-uri 'self'; "
+        "form-action 'self'"
+    )
+    response.headers["Permissions-Policy"] = "geolocation=(), microphone=(), camera=()"
+    if settings.is_production:
+        response.headers["Strict-Transport-Security"] = "max-age=31536000; includeSubDomains"
+    if settings.is_runtime_hardened and request.url.path.startswith("/static/"):
+        response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+
+    logger.info(
+        "request_completed",
+        extra={
+            "request_id": request_id,
+            "method": request.method,
+            "path": request.url.path,
+            "status_code": response.status_code,
+            "latency_ms": latency_ms,
+            "user_id": user_id,
+        },
+    )
+    return response
 
 
 # --- Global Exception Handlers ---
@@ -180,6 +265,11 @@ async def saved_experiences_page(request: Request):
 @app.get("/my-experiences")
 async def my_experiences_page(request: Request):
     return templates.TemplateResponse("experiences/my_experiences.html", {"request": request})
+
+
+@app.get("/notifications")
+async def notifications_page(request: Request):
+    return templates.TemplateResponse("notifications/index.html", {"request": request})
 
 
 @app.get("/guidelines")

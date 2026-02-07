@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+
+{% block title %}Notifications - Interfyx{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+    <div class="flex items-center justify-between mb-6">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-900 dark:text-gray-100">Notifications</h1>
+            <p class="text-sm text-gray-500 dark:text-gray-400">Stay up to date with activity and messages.</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <button id="mark-all-read"
+                class="px-3 py-1.5 text-xs font-medium rounded-md border border-gray-200 dark:border-zinc-700 text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-zinc-800">Mark all read</button>
+            <button id="clear-all"
+                class="px-3 py-1.5 text-xs font-medium rounded-md border border-red-200 text-red-600 hover:bg-red-50 dark:border-red-700 dark:text-red-400">Clear all</button>
+        </div>
+    </div>
+
+    <div class="flex items-center gap-3 mb-4">
+        <button id="tab-all" class="px-4 py-2 text-sm font-semibold rounded-full bg-primary-600 text-white">All</button>
+        <button id="tab-unread"
+            class="px-4 py-2 text-sm font-semibold rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-600 dark:text-gray-300">Unread</button>
+    </div>
+
+    <div id="notif-list" class="space-y-3"></div>
+    <div id="empty-state" class="hidden text-center py-10 text-gray-500">No notifications yet.</div>
+    <div id="loading" class="hidden text-center py-6 text-gray-500">Loading...</div>
+    <div id="sentinel" class="h-8"></div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        Auth.requireAuth();
+
+        const listEl = document.getElementById('notif-list');
+        const emptyEl = document.getElementById('empty-state');
+        const loadingEl = document.getElementById('loading');
+        const sentinel = document.getElementById('sentinel');
+        const tabAll = document.getElementById('tab-all');
+        const tabUnread = document.getElementById('tab-unread');
+
+        let offset = 0;
+        const limit = 20;
+        let unreadOnly = false;
+        let loading = false;
+        let done = false;
+        let seenIds = new Set();
+
+        const setTabState = () => {
+            if (unreadOnly) {
+                tabUnread.classList.add('bg-primary-600', 'text-white');
+                tabUnread.classList.remove('bg-gray-100', 'dark:bg-zinc-800', 'text-gray-600', 'dark:text-gray-300');
+                tabAll.classList.remove('bg-primary-600', 'text-white');
+                tabAll.classList.add('bg-gray-100', 'dark:bg-zinc-800', 'text-gray-600', 'dark:text-gray-300');
+            } else {
+                tabAll.classList.add('bg-primary-600', 'text-white');
+                tabAll.classList.remove('bg-gray-100', 'dark:bg-zinc-800', 'text-gray-600', 'dark:text-gray-300');
+                tabUnread.classList.remove('bg-primary-600', 'text-white');
+                tabUnread.classList.add('bg-gray-100', 'dark:bg-zinc-800', 'text-gray-600', 'dark:text-gray-300');
+            }
+        };
+
+        const renderItem = (n, prepend = false) => {
+            if (seenIds.has(n.id)) return;
+            seenIds.add(n.id);
+            const el = document.createElement('div');
+            el.className = `notification-card border border-gray-200 dark:border-zinc-700 rounded-lg p-4 bg-white dark:bg-zinc-900 ${n.is_read ? 'opacity-70' : 'bg-blue-50 dark:bg-zinc-800'}`;
+            el.innerHTML = `
+                <div class="flex items-start justify-between gap-3">
+                    <div>
+                        <p class="text-sm font-medium text-gray-900 dark:text-gray-100">${n.content}</p>
+                        <p class="text-xs text-gray-500 mt-1">${UI.formatDateRelative(n.created_at)}</p>
+                    </div>
+                    ${n.is_read ? '' : `<button class="mark-read text-xs text-primary-600 hover:text-primary-800" data-id="${n.id}">Mark read</button>`}
+                </div>
+            `;
+            if (prepend) {
+                listEl.prepend(el);
+            } else {
+                listEl.appendChild(el);
+            }
+        };
+
+        const loadNotifications = async (reset = false) => {
+            if (loading || done) return;
+            loading = true;
+            loadingEl.classList.remove('hidden');
+
+            if (reset) {
+                offset = 0;
+                done = false;
+                listEl.innerHTML = '';
+                seenIds = new Set();
+                emptyEl.classList.add('hidden');
+            }
+
+            try {
+                const res = await fetch(`/api/notifications/?limit=${limit}&offset=${offset}&unread_only=${unreadOnly}`, {
+                    headers: Auth.getHeaders()
+                });
+                if (!res.ok) throw new Error('Failed');
+                const data = await res.json();
+
+                if (data.length === 0 && offset === 0) {
+                    emptyEl.classList.remove('hidden');
+                } else {
+                    emptyEl.classList.add('hidden');
+                    data.forEach(n => renderItem(n));
+                }
+
+                offset += data.length;
+                if (data.length < limit) done = true;
+            } catch (e) {
+                UI.showToast('Failed to load notifications', 'error');
+            } finally {
+                loading = false;
+                loadingEl.classList.add('hidden');
+            }
+        };
+
+        listEl.addEventListener('click', async (e) => {
+            const btn = e.target.closest('.mark-read');
+            if (!btn) return;
+            const id = btn.getAttribute('data-id');
+            try {
+                const res = await fetch(`/api/notifications/${id}/read`, { method: 'PUT', headers: Auth.getHeaders() });
+                if (res.ok) {
+                    if (unreadOnly) {
+                        const card = btn.closest('.notification-card');
+                        if (card) card.remove();
+                    } else {
+                        btn.remove();
+                    }
+                }
+            } catch (e) {
+                UI.showToast('Failed to mark read', 'error');
+            }
+        });
+
+        document.getElementById('mark-all-read').addEventListener('click', async () => {
+            try {
+                const res = await fetch('/api/notifications/read-all', { method: 'PUT', headers: Auth.getHeaders() });
+                if (res.ok) {
+                    await loadNotifications(true);
+                }
+            } catch (e) { UI.showToast('Failed to mark all read', 'error'); }
+        });
+
+        document.getElementById('clear-all').addEventListener('click', async () => {
+            try {
+                const res = await fetch('/api/notifications/clear-all', { method: 'DELETE', headers: Auth.getHeaders() });
+                if (res.ok) {
+                    await loadNotifications(true);
+                }
+            } catch (e) { UI.showToast('Failed to clear notifications', 'error'); }
+        });
+
+        tabAll.addEventListener('click', () => { unreadOnly = false; setTabState(); loadNotifications(true); });
+        tabUnread.addEventListener('click', () => { unreadOnly = true; setTabState(); loadNotifications(true); });
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    loadNotifications(false);
+                }
+            });
+        }, { rootMargin: '200px' });
+
+        observer.observe(sentinel);
+
+        document.addEventListener('notification:new', (e) => {
+            const n = e.detail;
+            if (unreadOnly && n.is_read) return;
+            renderItem(n, true);
+        });
+
+        setTabState();
+        loadNotifications(true);
+    });
+</script>
+{% endblock %}

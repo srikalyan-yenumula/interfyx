@@ -22,6 +22,11 @@ class JSONFormatter(logging.Formatter):
             "module": record.module,
             "line": record.lineno,
         }
+        for key in ("request_id", "method", "path", "status_code", "latency_ms"):
+            if hasattr(record, key):
+                log_obj[key] = getattr(record, key)
+        if hasattr(record, "user_id") and getattr(record, "user_id"):
+            log_obj["user_id"] = str(getattr(record, "user_id"))
         
         if record.exc_info:
             log_obj["exception"] = self.formatException(record.exc_info)

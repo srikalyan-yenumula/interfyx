@@ -1,29 +1,53 @@
-"""Tests for Authentication endpoints."""
+"""Tests for active Google-auth based authentication flows."""
 from fastapi.testclient import TestClient
+
 from app.models.user import User
+from app.models.college import College
+from app.models.user import UserRole
+from app.utils.security import create_access_token
 
-def test_request_login_valid_email(client: TestClient):
-    response = client.post("/api/auth/request-login", json={"email": "student@college.edu"})
+
+def test_me_requires_auth(client: TestClient):
+    response = client.get("/api/auth/me")
+    assert response.status_code in (401, 403)
+
+
+def test_me_returns_current_user(client: TestClient, db_session):
+    user = User(email="student@college.edu", email_verified=True)
+    db_session.add(user)
+    db_session.commit()
+
+    token = create_access_token({"sub": str(user.id)})
+    response = client.get("/api/auth/me", headers={"Authorization": f"Bearer {token}"})
+
     assert response.status_code == 200
-    assert "email" in response.json()
+    data = response.json()
+    assert data["email"] == "student@college.edu"
+    assert data["id"] == str(user.id)
 
-def test_request_login_generic_email(client: TestClient):
-    response = client.post("/api/auth/request-login", json={"email": "hacker@gmail.com"})
+
+def test_onboarding_completes_with_verified_college(client: TestClient, db_session):
+    college = College(name="Campus College", is_verified=True)
+    user = User(email="newuser@college.edu", email_verified=True, onboarding_completed=False)
+    db_session.add_all([college, user])
+    db_session.commit()
+
+    token = create_access_token({"sub": str(user.id)})
+    payload = {
+        "name": "New User",
+        "branch": "CSE",
+        "college_id": str(college.id),
+        "roll_number": "CSE001",
+        "batch_year": 2026,
+        "role": UserRole.FOURTH_YEAR.value,
+    }
+
+    response = client.post(
+        "/api/auth/onboarding",
+        headers={"Authorization": f"Bearer {token}"},
+        json=payload,
+    )
     assert response.status_code == 200
-    assert "email" in response.json()
-
-def test_verify_otp_flow(client: TestClient, db_session):
-    # 1. Request OTP
-    email = "test@college.edu"
-    client.post("/api/auth/request-login", json={"email": email})
-    
-    # Manually get the OTP from DB since we mock email sending
-    user = db_session.query(User).filter(User.email == email).first()
-    assert user is not None
-    assert user.otp_hash is not None
-    
-    # We can't easily unhash the OTP without knowing the random seed locally,
-    # but for integration tests we might need to mock generate_otp or access the log.
-    # ALTERNATIVE: Mock the security.verify_otp function or just checking the hash structure.
-    # For this simple test, we'll skip exact OTP verification unless we mock it.
-    pass
+    data = response.json()
+    assert data["onboarding_completed"] is True
+    assert data["roll_number"] == "CSE001"

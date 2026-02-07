@@ -14,7 +14,6 @@ class Comment(Base):
     __tablename__ = "comments"
     
     id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
-    id = Column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     experience_id = Column(UUID(as_uuid=True), ForeignKey("interview_experiences.id"), nullable=False, index=True)
     user_id = Column(UUID(as_uuid=True), ForeignKey("users.id"), nullable=False, index=True)
     parent_id = Column(UUID(as_uuid=True), ForeignKey("comments.id"), nullable=True, index=True)

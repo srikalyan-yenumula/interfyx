@@ -20,14 +20,9 @@ class ChatRequestResponse(BaseModel):
     # Sender/receiver info
     sender_name: Optional[str] = None
     receiver_name: Optional[str] = None
-    receiver_name: Optional[str] = None
     last_message: Optional[str] = None
     is_anonymous: bool = False
     
-    class Config:
-        from_attributes = True
-
-
     class Config:
         from_attributes = True
 

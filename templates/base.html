@@ -6,7 +6,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{% block title %}Interfyx{% endblock %}</title>
 
-    <!-- Tailwind CSS -->
+    <!-- Production-first CSS pipeline output -->
+    <link rel="stylesheet" href="/static/css/tailwind-built.css?v={{ static_asset_version }}">
+
+    <!-- Development fallback for Tailwind CDN while local CSS pipeline is optional -->
+    {% if app_env == "development" %}
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
         tailwind.config = {
@@ -34,6 +38,7 @@
             }
         }
     </script>
+    {% endif %}
 
     <!-- Dark Mode - Apply immediately to prevent flash -->
     <script>
@@ -43,10 +48,21 @@
     </script>
 
     <!-- Custom Styles -->
-    <link rel="stylesheet" href="/static/css/styles.css">
+    <link rel="stylesheet" href="/static/css/styles.css?v={{ static_asset_version }}">
 
     <!-- Markdown Parser -->
-    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+    {% if sentry_dsn_frontend %}
+    <script src="https://browser.sentry-cdn.com/8.47.0/bundle.tracing.min.js" crossorigin="anonymous"></script>
+    <script>
+        Sentry.init({
+            dsn: "{{ sentry_dsn_frontend }}",
+            environment: "{{ app_env }}",
+            release: "{{ static_asset_version }}",
+            tracesSampleRate: 0.05
+        });
+    </script>
+    {% endif %}
 
     {% block head %}{% endblock %}
 </head>
@@ -176,6 +192,8 @@
                                 <a href="#" id="nav-profile-link"
                                     class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-zinc-700">Your
                                     Profile</a>
+                                <a href="/notifications"
+                                    class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-zinc-700">Notifications</a>
                                 <a href="/saved"
                                     class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-zinc-700">Saved
                                     Experiences</a>
@@ -223,6 +241,8 @@
                         role="menu">
                         <a href="#" id="mobile-nav-profile-link"
                             class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-zinc-800">Your Profile</a>
+                        <a href="/notifications"
+                            class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-zinc-800">Notifications</a>
                         <a href="/saved" class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-zinc-800">Saved
                             Experiences</a>
                         <a href="/my-experiences" class="block px-4 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-zinc-800">My
@@ -347,7 +367,7 @@
     </footer>
 
     <!-- Main JS -->
-    <script src="/static/js/main.js"></script>
+    <script src="/static/js/main.js?v={{ static_asset_version }}"></script>
 
     <!-- Auto-update user initial -->
     <script>
@@ -440,6 +460,9 @@
             const mobileMarkAllReadBtn = document.getElementById('mobile-mark-all-read-btn');
 
             let lastCount = -1;
+            let ws = null;
+            let wsRetry = 0;
+            let fallbackInterval = null;
 
             // Toggle Dropdown
             if (notifBtn) {
@@ -622,6 +645,7 @@
                     if (notifBadge) notifBadge.classList.add('hidden');
                     if (mobileNotifBadge) mobileNotifBadge.classList.add('hidden');
                 }
+                document.dispatchEvent(new CustomEvent('notification:count', { detail: count }));
             }
 
             // Render List
@@ -678,11 +702,65 @@
                 }
             };
 
-            // Initial poll
-            fetchUnreadCount();
+            function startFallbackPolling() {
+                if (fallbackInterval) return;
+                fallbackInterval = setInterval(() => {
+                    fetchUnreadCount();
+                }, 15000);
+            }
 
-            // Poll every 3 seconds
-            setInterval(fetchUnreadCount, 3000);
+            function stopFallbackPolling() {
+                if (fallbackInterval) {
+                    clearInterval(fallbackInterval);
+                    fallbackInterval = null;
+                }
+            }
+
+            function connectNotificationsWS() {
+                if (!Auth.isAuthenticated()) return;
+                const token = Auth.getToken();
+                if (!token) return;
+
+                const protocol = window.location.protocol === 'https:' ? 'wss' : 'ws';
+                ws = new WebSocket(`${protocol}://${window.location.host}/ws/notifications?token=${token}`);
+
+                ws.onopen = () => {
+                    wsRetry = 0;
+                    stopFallbackPolling();
+                };
+
+                ws.onmessage = (event) => {
+                    try {
+                        const data = JSON.parse(event.data);
+                        if (data.type === 'notification') {
+                            const n = data.data;
+                            UI.showToast(n.content, 'info');
+                            document.dispatchEvent(new CustomEvent('notification:new', { detail: n }));
+                            fetchNotifications();
+                        }
+                        if (data.type === 'unread_count') {
+                            updateBadge(data.data.count || 0);
+                        }
+                    } catch (e) {
+                        console.error('Invalid WS payload', e);
+                    }
+                };
+
+                ws.onclose = () => {
+                    startFallbackPolling();
+                    const delay = Math.min(30000, 1000 * Math.pow(2, wsRetry++));
+                    setTimeout(connectNotificationsWS, delay);
+                };
+
+                ws.onerror = () => {
+                    try { ws.close(); } catch (e) {}
+                };
+            }
+
+            // Initial fetch + WS connect
+            fetchUnreadCount();
+            connectNotificationsWS();
+            startFallbackPolling();
         });
     </script>
 
