@@ -399,13 +399,32 @@
                 return;
             }
             if (payload.type === 'message_ack') {
-                fetchMessages();
+                const ackData = payload.data || {};
+                // Confirm the optimistic message if we have a client_id
+                if (ackData.client_id) {
+                    confirmOptimisticMessage(ackData.client_id, ackData);
+                } else {
+                    // Fallback: refetch messages if no client_id
+                    fetchMessages();
+                }
                 refreshConversations();
                 return;
             }
             if (payload.type === 'chat_request') {
+                const req = payload.data || {};
+                const reqStatus = req.status;
+
                 refreshRequests();
-                UI.showToast('New chat request', 'info');
+
+                if (reqStatus === 'accepted') {
+                    refreshConversations();
+                    UI.showToast('Chat request accepted', 'success');
+                } else if (reqStatus === 'rejected') {
+                    refreshConversations();
+                    UI.showToast('Chat request rejected', 'info');
+                } else {
+                    UI.showToast('New chat request', 'info');
+                }
                 return;
             }
             if (payload.type === 'error') {
@@ -446,7 +465,7 @@
             };
 
             ws.onerror = () => {
-                try { ws.close(); } catch (e) {}
+                try { ws.close(); } catch (e) { }
             };
         };
 
@@ -631,9 +650,23 @@
                 });
                 if (res.ok) {
                     UI.showToast(`Request ${status}`, 'success');
-                    refreshRequests();
+                    await refreshRequests();
+                    await refreshConversations();
                 }
             } catch (e) { UI.showToast('Error updating request', 'error'); }
+        };
+
+        const sendMessageViaHttp = async (userId, content) => {
+            const res = await fetch(`/api/chat/messages/${userId}`, {
+                method: 'POST',
+                headers: Auth.getHeaders(),
+                body: JSON.stringify({ content })
+            });
+
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error(err.detail || 'Failed to send');
+            }
         };
 
         // Open Chat
@@ -709,6 +742,68 @@
             } catch (e) { console.error(e); }
         };
 
+        // Track pending (optimistic) messages by client_id
+        const pendingMessages = new Map();
+
+        // Append a single message optimistically (before server confirmation)
+        const appendOptimisticMessage = (content, clientId) => {
+            const container = document.getElementById('messages-container');
+            if (!container) return;
+
+            // Remove "No messages yet" placeholder if present
+            const placeholder = container.querySelector('.text-gray-400.text-center');
+            if (placeholder) placeholder.remove();
+
+            const div = document.createElement('div');
+            div.className = 'flex w-full mb-2 justify-end';
+            div.setAttribute('data-client-id', clientId);
+            div.setAttribute('data-pending', 'true');
+
+            div.innerHTML = `
+                <div class="max-w-[70%] group relative">
+                    <div class="rounded-lg px-4 py-2 text-sm bg-primary-600 text-white rounded-br-none opacity-80">
+                        <p class="whitespace-pre-wrap break-words">${linkifyText(content)}</p>
+                        <p class="text-[10px] mt-1 opacity-70 text-right flex items-center justify-end gap-1">
+                           <span class="sending-indicator">Sending...</span>
+                        </p>
+                    </div>
+                </div>
+            `;
+            container.appendChild(div);
+
+            // Store pending message
+            pendingMessages.set(clientId, { content, element: div });
+
+            // Scroll to bottom
+            container.scrollTop = container.scrollHeight;
+        };
+
+        // Confirm an optimistic message (update from "Sending..." to actual time)
+        const confirmOptimisticMessage = (clientId, serverData) => {
+            const pending = pendingMessages.get(clientId);
+            if (pending && pending.element) {
+                pending.element.removeAttribute('data-pending');
+                pending.element.removeAttribute('data-client-id');
+                const bubble = pending.element.querySelector('.opacity-80');
+                if (bubble) bubble.classList.remove('opacity-80');
+                const indicator = pending.element.querySelector('.sending-indicator');
+                if (indicator) {
+                    indicator.textContent = UI.formatTime(serverData.created_at || new Date().toISOString());
+                    indicator.classList.remove('sending-indicator');
+                }
+            }
+            pendingMessages.delete(clientId);
+        };
+
+        // Remove an optimistic message (on failure)
+        const removeOptimisticMessage = (clientId) => {
+            const pending = pendingMessages.get(clientId);
+            if (pending && pending.element) {
+                pending.element.remove();
+            }
+            pendingMessages.delete(clientId);
+        };
+
         const renderMessages = (msgs) => {
             const container = document.getElementById('messages-container');
             // Basic diffing to avoid full redraw blinking could be better, but simple innerHTML for MVP
@@ -774,30 +869,38 @@
 
             if (!content || !activeUserId) return;
 
+            // Generate client ID for tracking
+            const clientId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
+            // Clear input immediately
             input.value = '';
+
+            // Show message optimistically BEFORE sending
+            appendOptimisticMessage(content, clientId);
 
             try {
                 if (wsConnected && ws && ws.readyState === WebSocket.OPEN) {
-                    const clientId = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
                     ws.send(JSON.stringify({
                         type: 'send_message',
                         to_user_id: activeUserId,
                         content,
                         client_id: clientId
                     }));
+                    // WS will trigger message_ack which calls confirmOptimisticMessage
                 } else {
-                    const res = await fetch(`/api/chat/messages/${activeUserId}`, {
-                        method: 'POST',
-                        headers: Auth.getHeaders(),
-                        body: JSON.stringify({ content })
-                    });
-
-                    if (res.ok) {
-                        fetchMessages(); // Update immediately
-                        refreshConversations(); // Update side list (last message)
-                    }
+                    // HTTP fallback
+                    await sendMessageViaHttp(activeUserId, content);
+                    // On success via HTTP, confirm the optimistic message
+                    confirmOptimisticMessage(clientId, { created_at: new Date().toISOString() });
+                    refreshConversations();
                 }
-            } catch (e) { UI.showToast('Failed to send', 'error'); }
+            } catch (err) {
+                // On failure, remove the optimistic message and restore input
+                removeOptimisticMessage(clientId);
+                input.value = content;
+                input.focus();
+                UI.showToast(err.message || 'Failed to send', 'error');
+            }
         });
 
         // Initial load

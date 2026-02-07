@@ -364,7 +364,7 @@ async def update_chat_request(
     db.commit()
     db.refresh(chat_request)
 
-    # Push realtime update to sender
+    # Push realtime update to both participants (keeps multiple open tabs in sync)
     try:
         data_payload = {
             "id": chat_request.id,
@@ -378,6 +378,7 @@ async def update_chat_request(
             "is_anonymous": chat_request.is_anonymous
         }
         await chat_manager.send_to_user(chat_request.sender_id, {"type": "chat_request", "data": data_payload})
+        await chat_manager.send_to_user(chat_request.receiver_id, {"type": "chat_request", "data": data_payload})
     except Exception as e:
         logger.error(f"Failed to push chat_request update: {e}")
     
