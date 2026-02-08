@@ -1,60 +1,77 @@
-"""Content filter for flagging suspicious content."""
+"""Content filter for flagging nonsense/gibberish content."""
 from typing import List, Tuple
 import re
 
-# Keywords that trigger auto-flagging for admin review
-FLAGGED_KEYWORDS = [
-    # Confidentiality concerns
-    "exact question",
-    "confidential",
-    "nda",
-    "non-disclosure",
-    "don't share",
-    "do not share",
-    "secret",
-    "leaked",
-    "private information",
-    
-    # Specific question patterns
-    "the question was",
-    "they asked exactly",
-    "word for word",
-    "copy of the paper",
-    
-    # Proprietary content
-    "internal document",
-    "company secret",
-    "proprietary",
+# Common keyboard mashing patterns
+KEYBOARD_MASH_PATTERNS = [
+    r"asdf",
+    r"qwer",
+    r"zxcv",
+    r"hjkl",
+    r"uiop",
+    r"jkl;",
+    r"fgh",
+    r"bnm",
+    r"aaa{3,}",  # 3+ repeated 'a'
+    r"(.)\1{4,}",  # Any character repeated 5+ times
 ]
 
-# Patterns for detecting interview questions (not just discussion)
-QUESTION_PATTERNS = [
-    r"Q\d+[\.:]\s*.{20,}",  # Q1: question...
-    r"Question\s*\d+[\.:]\s*.{20,}",
-    r"Problem\s*\d+[\.:]\s*.{20,}",
-]
+# Minimum content length to apply nonsense detection (short content is allowed)
+MIN_LENGTH_FOR_CHECK = 20
 
 
 def check_content_safety(content: str) -> Tuple[bool, List[str]]:
     """
-    Check content for safety violations.
+    Check content for nonsense/gibberish text.
     
     Returns:
         Tuple of (is_flagged, list_of_matched_reasons)
     """
-    content_lower = content.lower()
     matched_reasons = []
     
-    # Check for flagged keywords
-    for keyword in FLAGGED_KEYWORDS:
-        if keyword.lower() in content_lower:
-            matched_reasons.append(f"Contains keyword: '{keyword}'")
+    # Skip check for very short content
+    if len(content.strip()) < MIN_LENGTH_FOR_CHECK:
+        return False, []
     
-    # Check for question patterns
-    for pattern in QUESTION_PATTERNS:
-        if re.search(pattern, content, re.IGNORECASE):
-            matched_reasons.append("Contains structured question format")
+    content_lower = content.lower()
+    
+    # 1. Check for keyboard mashing patterns
+    for pattern in KEYBOARD_MASH_PATTERNS:
+        if re.search(pattern, content_lower):
+            matched_reasons.append("Contains keyboard mashing pattern")
             break
+    
+    # 2. Check for excessive repeated characters (like "aaaabbbbcccc")
+    # Count sequences of 3+ repeated characters
+    repeated_char_matches = re.findall(r'(.)\1{2,}', content_lower)
+    if len(repeated_char_matches) >= 3:
+        matched_reasons.append("Excessive repeated characters")
+    
+    # 3. Check vowel ratio (gibberish tends to have very low vowel ratio)
+    # Only check alphabetic characters
+    alpha_chars = re.sub(r'[^a-z]', '', content_lower)
+    if len(alpha_chars) >= 15:
+        vowels = len(re.findall(r'[aeiou]', alpha_chars))
+        vowel_ratio = vowels / len(alpha_chars) if len(alpha_chars) > 0 else 0
+        # Normal English has ~38% vowels, flag if below 10%
+        if vowel_ratio < 0.10:
+            matched_reasons.append("Abnormally low vowel ratio (likely gibberish)")
+    
+    # 4. Check for random character sequences (no real words)
+    # Split into words and check average word length
+    words = re.findall(r'[a-z]+', content_lower)
+    if len(words) >= 5:
+        # Check if most words are very short or unusually long
+        avg_word_length = sum(len(w) for w in words) / len(words)
+        if avg_word_length < 2:
+            matched_reasons.append("Suspiciously short average word length")
+        elif avg_word_length > 15:
+            matched_reasons.append("Suspiciously long average word length (no spaces?)")
+    
+    # 5. Check for excessive special characters / numbers mixed with letters
+    special_ratio = len(re.findall(r'[^a-z\s.,!?\-\']', content_lower)) / len(content) if len(content) > 0 else 0
+    if special_ratio > 0.4:
+        matched_reasons.append("Excessive special characters or numbers")
     
     is_flagged = len(matched_reasons) > 0
     return is_flagged, matched_reasons
@@ -88,11 +105,10 @@ POSTING_GUIDELINES = """
 - Interview atmosphere and tips
 - Your preparation journey
 
-### ❌ DO NOT share:
-- Exact interview questions word-for-word
-- Confidential company information
-- Proprietary test papers or assignments
-- Any content marked as NDA/confidential
+### ❌ DO NOT post:
+- Nonsense or gibberish text
+- Random keyboard mashing
+- Spam content
 
 ### ⚠️ Content that violates these guidelines will be flagged for review and may be removed.
 """
