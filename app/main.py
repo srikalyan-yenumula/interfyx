@@ -282,6 +282,11 @@ async def privacy_page(request: Request):
     return templates.TemplateResponse("privacy.html", {"request": request})
 
 
+@app.get("/about")
+async def about_page(request: Request):
+    return templates.TemplateResponse("about.html", {"request": request})
+
+
 # --- Health Check ---
 
 @app.get("/health")
@@ -314,3 +319,4 @@ async def health_check():
         logger.error(f"Health check exception: {e}")
 
     return JSONResponse(status_code=status_code, content=health_status)
+

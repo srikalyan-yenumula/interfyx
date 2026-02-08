@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+
+{% block title %}About - Interfyx{% endblock %}
+
+{% block navbar %}
+<!-- Minimal Navbar: Only Brand -->
+<nav class="bg-transparent absolute top-0 w-full z-50">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div class="flex justify-center h-20 items-center gap-4">
+            <a href="/login"
+                class="px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 bg-white dark:bg-zinc-800 border border-gray-300 dark:border-zinc-600 rounded-md hover:bg-gray-50 dark:hover:bg-zinc-700 transition-colors shadow-sm">←
+                Back to Login</a>
+            <span class="text-4xl">🎓</span>
+            <span class="font-bold text-3xl text-gray-900 dark:text-gray-100 tracking-tight ml-2">Inter<span
+                    class="text-primary-600">fyx</span></span>
+        </div>
+    </div>
+</nav>
+{% endblock %}
+
+{% block content %}
+<div class="min-h-screen flex flex-col py-12 px-4 sm:px-6 lg:px-8 bg-gray-50 dark:bg-zinc-950 transition-colors pt-24">
+    <div class="sm:mx-auto sm:w-full sm:max-w-2xl">
+        <div class="bg-white dark:bg-zinc-900 py-8 px-6 shadow sm:rounded-lg sm:px-10 transition-colors">
+            <h1 class="text-3xl font-bold text-center text-gray-900 dark:text-gray-100 mb-6">
+                About Interfyx
+            </h1>
+
+            <div class="space-y-6 text-gray-700 dark:text-gray-300">
+                <section>
+                    <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-3">🎯 Our Mission</h2>
+                    <p class="leading-relaxed">
+                        Interfyx is a platform designed to help students share and learn from real interview
+                        experiences.
+                        We believe that knowledge sharing is the key to success, and by connecting students with
+                        authentic
+                        interview insights, we aim to help everyone prepare better and land their dream opportunities.
+                    </p>
+                </section>
+
+                <section>
+                    <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-3">📝 What You Can Do</h2>
+                    <ul class="list-disc list-inside space-y-2 ml-2">
+                        <li><strong>Share Experiences:</strong> Document your interview journey to help others prepare
+                        </li>
+                        <li><strong>Learn from Others:</strong> Read detailed accounts of interviews at various
+                            companies</li>
+                        <li><strong>Connect:</strong> Engage with fellow students through comments and discussions</li>
+                        <li><strong>Prepare Better:</strong> Get insights on interview patterns, questions, and tips
+                        </li>
+                    </ul>
+                </section>
+
+                <section>
+                    <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-3">🔒 Privacy First</h2>
+                    <p class="leading-relaxed">
+                        Your privacy matters to us. All experiences can be shared anonymously, and we ensure that
+                        your personal information is protected. You have full control over what you share.
+                    </p>
+                </section>
+
+                <section>
+                    <h2 class="text-xl font-semibold text-gray-900 dark:text-gray-100 mb-3">🤝 Community Driven</h2>
+                    <p class="leading-relaxed">
+                        Interfyx is built by students, for students. Our community thrives on mutual support and
+                        the collective goal of helping each other succeed in the competitive job market.
+                    </p>
+                </section>
+            </div>
+
+            <div class="mt-8 text-center">
+                <a href="/login"
+                    class="inline-flex items-center px-6 py-3 border border-transparent text-base font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors shadow-sm">
+                    Get Started
+                </a>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
