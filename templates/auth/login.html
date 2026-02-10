@@ -51,6 +51,24 @@
                     </svg>
                     Sign in with Google
                 </a>
+
+                <div class="relative">
+                    <div class="absolute inset-0 flex items-center">
+                        <div class="w-full border-t border-gray-300 dark:border-zinc-600"></div>
+                    </div>
+                    <div class="relative flex justify-center text-sm">
+                        <span class="px-2 bg-white dark:bg-zinc-900 text-gray-500 dark:text-gray-400">or</span>
+                    </div>
+                </div>
+
+                <button id="explore-btn"
+                    class="w-full flex justify-center items-center py-3 px-4 border border-primary-500 rounded-md shadow-sm text-sm font-medium text-primary-600 dark:text-primary-400 bg-white dark:bg-zinc-800 hover:bg-primary-50 dark:hover:bg-zinc-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500 transition-colors">
+                    <svg class="h-5 w-5 mr-3" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                    Explore Experiences
+                </button>
             </div>
 
 
@@ -70,6 +88,18 @@
         const urlParams = new URLSearchParams(window.location.search);
         if (urlParams.get('error') === 'auth_failed') {
             UI.showToast('Authentication failed. Please try again.', 'error');
+        }
+        if (urlParams.get('explore_limit') === 'true') {
+            UI.showToast('Sign in to continue viewing experiences', 'info');
+        }
+
+        // Explore button
+        const exploreBtn = document.getElementById('explore-btn');
+        if (exploreBtn) {
+            exploreBtn.addEventListener('click', () => {
+                Auth.enterExploreMode();
+                window.location.href = '/feed';
+            });
         }
     });
 </script>

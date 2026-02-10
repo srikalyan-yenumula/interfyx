@@ -382,10 +382,21 @@
 <script src="/static/js/comments.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', () => {
-        Auth.requireAuth();
+        Auth.requireAuthOrExplore();
+        const isExploring = Auth.isExploreMode();
 
         const experienceId = "{{ experience_id }}";
         const currentUser = JSON.parse(localStorage.getItem('user_info') || '{}');
+
+        // In explore mode, hide interactive elements
+        if (isExploring) {
+            // Hide action buttons (upvote, save, share)
+            const actionBtns = document.querySelector('.flex.items-center.gap-3.text-gray-400.mt-2');
+            if (actionBtns) actionBtns.classList.add('hidden');
+            // Hide comments section
+            const commentsSection = document.querySelector('.max-w-6xl.mx-auto.mt-6');
+            if (commentsSection) commentsSection.classList.add('hidden');
+        }
 
         // Fetch Details
         const fetchDetails = async () => {

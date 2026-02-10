@@ -63,6 +63,41 @@ const Auth = {
         if (token) headers['Authorization'] = `Bearer ${token}`;
 
         return headers;
+    },
+
+    // Explore mode helpers (allows unauthenticated users to preview 2 experiences)
+    isExploreMode: () => sessionStorage.getItem('explore_mode') === 'true' && !Auth.isAuthenticated(),
+
+    enterExploreMode: () => {
+        sessionStorage.setItem('explore_mode', 'true');
+        sessionStorage.setItem('explore_views', '0');
+    },
+
+    incrementExploreViews: () => {
+        const count = parseInt(sessionStorage.getItem('explore_views') || '0', 10) + 1;
+        sessionStorage.setItem('explore_views', count.toString());
+        return count;
+    },
+
+    getExploreViews: () => parseInt(sessionStorage.getItem('explore_views') || '0', 10),
+
+    exitExploreMode: () => {
+        sessionStorage.removeItem('explore_mode');
+        sessionStorage.removeItem('explore_views');
+    },
+
+    // Check auth, but also allow explore mode
+    requireAuthOrExplore: () => {
+        if (Auth.isAuthenticated()) return;
+        if (Auth.isExploreMode()) return;
+        window.location.href = '/login';
+    },
+
+    // Check if explore limit is reached (used before navigating to detail)
+    canExploreMore: () => {
+        if (Auth.isAuthenticated()) return true;
+        if (!Auth.isExploreMode()) return false;
+        return Auth.getExploreViews() < 2;
     }
 };
 
