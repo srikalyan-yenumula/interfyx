@@ -138,8 +138,7 @@
 {% block scripts %}
 <script>
     document.addEventListener('DOMContentLoaded', () => {
-        Auth.requireAuthOrExplore();
-        const isExploring = Auth.isExploreMode();
+        Auth.requireAuth();
 
         const feedContainer = document.getElementById('feed-grid');
         const loader = document.getElementById('feed-loader');
@@ -159,17 +158,6 @@
         const sameCollegeHint = document.getElementById('same-college-hint');
         const sameBranchOnlyToggle = document.getElementById('same-branch-only');
         const sameBranchHint = document.getElementById('same-branch-hint');
-
-        // In explore mode, hide Share Your Experience button and auth-only features
-        if (isExploring) {
-            const shareBtn = document.querySelector('a[href="/experience/new"]');
-            if (shareBtn) shareBtn.classList.add('hidden');
-            // Hide same-college/branch filters (require auth)
-            const sameCollegeLabel = sameCollegeOnlyToggle?.closest('label');
-            const sameBranchLabel = sameBranchOnlyToggle?.closest('label');
-            if (sameCollegeLabel) sameCollegeLabel.classList.add('hidden');
-            if (sameBranchLabel) sameBranchLabel.classList.add('hidden');
-        }
 
         // Track saved experiences
         let savedExperienceIds = new Set();
@@ -301,17 +289,7 @@
             items.forEach(item => {
                 const card = document.createElement('div');
                 card.className = 'bg-white dark:bg-zinc-900 overflow-hidden shadow rounded-lg border border-gray-100 dark:border-zinc-700 hover:shadow-md transition-shadow cursor-pointer flex flex-col h-full';
-                card.onclick = () => {
-                    if (isExploring) {
-                        if (!Auth.canExploreMore()) {
-                            Auth.exitExploreMode();
-                            window.location.href = '/login?explore_limit=true';
-                            return;
-                        }
-                        Auth.incrementExploreViews();
-                    }
-                    window.location.href = `/experience/${item.id}`;
-                };
+                card.onclick = () => window.location.href = `/experience/${item.id}`;
 
                 // Result Badge Color (text only for this design)
                 let resTextColor = 'text-gray-500';
@@ -362,7 +340,7 @@
                                     </div>
                                 </div>
                             </div>
-                            <div class="hidden md:flex items-center gap-3 text-gray-400 ${isExploring ? 'invisible' : ''}">
+                            <div class="hidden md:flex items-center gap-3 text-gray-400">
                                 <button onclick="event.stopPropagation(); toggleUpvote('${item.id}', this)" class="upvote-btn js-upvote-btn-${item.id} flex items-center gap-1 p-1 rounded hover:bg-gray-100 dark:hover:bg-zinc-700 transition-colors ${upvoteClass}" title="Upvote">
                                     <svg class="w-5 h-5" fill="${upvoteIconFill}" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5" /></svg>
                                     <span class="upvote-count">${item.upvote_count}</span>
@@ -386,7 +364,7 @@
                             </div>
 
                             <!-- Mobile Actions (Smaller, Right Aligned) -->
-                            <div class="flex md:hidden items-center gap-2 text-gray-400 ${isExploring ? 'invisible' : ''}">
+                            <div class="flex md:hidden items-center gap-2 text-gray-400">
                                 <button onclick="event.stopPropagation(); toggleUpvote('${item.id}', this)" class="upvote-btn js-upvote-btn-${item.id} flex items-center gap-1 p-2 rounded-md hover:bg-gray-100 dark:hover:bg-zinc-700 transition-colors ${upvoteClass}" title="Upvote">
                                     <svg class="w-5 h-5" fill="${upvoteIconFill}" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 10h4.764a2 2 0 011.789 2.894l-3.5 7A2 2 0 0115.263 21h-4.017c-.163 0-.326-.02-.485-.06L7 20m7-10V5a2 2 0 00-2-2h-.095c-.5 0-.905.405-.905.905 0 .714-.211 1.412-.608 2.006L7 11v9m7-10h-2M7 20H5a2 2 0 01-2-2v-6a2 2 0 012-2h2.5" /></svg>
                                     <span class="upvote-count text-xs">${item.upvote_count}</span>
@@ -547,11 +525,9 @@
             fetchFeed();
         }, 500));
 
-        // Initial load - fetch saved experiences first (if authenticated), then feed
+        // Initial load - fetch saved experiences first, then feed
         (async () => {
-            if (!isExploring) {
-                await fetchSavedExperiences();
-            }
+            await fetchSavedExperiences();
             updateFilterCount();
             fetchFeed();
         })();
