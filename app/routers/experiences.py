@@ -1,7 +1,7 @@
 """Interview experiences router with CRUD, filtering, and upvotes."""
 from typing import Optional, List
 from uuid import UUID
-from fastapi import APIRouter, Depends, HTTPException, status, Query
+from fastapi import APIRouter, Depends, HTTPException, status, Query, Response
 from sqlalchemy.orm import Session
 from sqlalchemy import desc, func
 
@@ -22,6 +22,25 @@ from app.utils.security import get_current_user, get_optional_current_user
 from app.utils.content_filter import check_content_safety, sanitize_content
 
 router = APIRouter(prefix="/api/experiences", tags=["Experiences"])
+GUEST_EXPLORE_LIMIT = 2
+
+
+def latest_visible_experiences_query(db: Session):
+    """Query latest, non-flagged experiences for guest explore mode."""
+    return db.query(InterviewExperience).filter(
+        InterviewExperience.is_flagged == False
+    ).order_by(
+        desc(InterviewExperience.created_at),
+        desc(InterviewExperience.id)
+    )
+
+
+def latest_visible_experience_ids(db: Session, limit: int = GUEST_EXPLORE_LIMIT) -> set[UUID]:
+    """Fetch the latest visible experience IDs for guest access checks."""
+    rows = latest_visible_experiences_query(db).with_entities(
+        InterviewExperience.id
+    ).limit(limit).all()
+    return {exp_id for (exp_id,) in rows}
 
 
 def build_experience_response(experience: InterviewExperience, current_user_id: Optional[UUID] = None, db: Session = None) -> dict:
@@ -176,6 +195,7 @@ async def create_experience(
 
 @router.get("", response_model=List[ExperienceListItem])
 async def list_experiences(
+    response: Response,
     search: Optional[str] = Query(None, description="Search by company name"),
     role: Optional[str] = Query(None, description="Filter by job role"),
     year: Optional[int] = Query(None, description="Filter by interview year"),
@@ -190,45 +210,51 @@ async def list_experiences(
     current_user: Optional[User] = Depends(get_optional_current_user)
 ):
     """List interview experiences with filters and sorting."""
-    query = db.query(InterviewExperience).filter(InterviewExperience.is_flagged == False)
-    
-    # Apply filters
-    if search:
-        query = query.filter(InterviewExperience.company_name.ilike(f"%{search}%"))
-    if role:
-        query = query.filter(InterviewExperience.job_role.ilike(f"%{role}%"))
-    if year:
-        query = query.filter(InterviewExperience.interview_year == year)
-    if difficulty:
-        query = query.filter(InterviewExperience.difficulty == difficulty)
-    if result:
-        query = query.filter(InterviewExperience.result == result)
-    if college_id or branch:
-        query = query.join(User)
-    if college_id:
-        query = query.filter(User.college_id == college_id)
-    if branch:
-        query = query.filter(User.branch == branch)
-    
-    # Apply sorting
-    if sort_by == "helpful":
-        # Sort by helpfulness_score = upvote_count + comment_count
-        query = query.order_by(
-            desc(InterviewExperience.upvote_count + InterviewExperience.comment_count),
-            desc(InterviewExperience.created_at)
-        )
-    elif sort_by in {"most_viewed", "most_viewed_same_college"}:
-        # Sort by view_count DESC, then created_at DESC
-        query = query.order_by(
-            desc(InterviewExperience.view_count),
-            desc(InterviewExperience.created_at)
-        )
-    else:  # latest
-        query = query.order_by(desc(InterviewExperience.created_at))
-    
-    # Pagination
-    offset = (page - 1) * limit
-    experiences = query.offset(offset).limit(limit).all()
+    if current_user is None:
+        guest_items = latest_visible_experiences_query(db).limit(GUEST_EXPLORE_LIMIT + 1).all()
+        has_more = len(guest_items) > GUEST_EXPLORE_LIMIT
+        response.headers["X-Explore-Has-More"] = "1" if has_more else "0"
+        experiences = guest_items[:GUEST_EXPLORE_LIMIT]
+    else:
+        query = db.query(InterviewExperience).filter(InterviewExperience.is_flagged == False)
+
+        # Apply filters
+        if search:
+            query = query.filter(InterviewExperience.company_name.ilike(f"%{search}%"))
+        if role:
+            query = query.filter(InterviewExperience.job_role.ilike(f"%{role}%"))
+        if year:
+            query = query.filter(InterviewExperience.interview_year == year)
+        if difficulty:
+            query = query.filter(InterviewExperience.difficulty == difficulty)
+        if result:
+            query = query.filter(InterviewExperience.result == result)
+        if college_id or branch:
+            query = query.join(User)
+        if college_id:
+            query = query.filter(User.college_id == college_id)
+        if branch:
+            query = query.filter(User.branch == branch)
+
+        # Apply sorting
+        if sort_by == "helpful":
+            # Sort by helpfulness_score = upvote_count + comment_count
+            query = query.order_by(
+                desc(InterviewExperience.upvote_count + InterviewExperience.comment_count),
+                desc(InterviewExperience.created_at)
+            )
+        elif sort_by in {"most_viewed", "most_viewed_same_college"}:
+            # Sort by view_count DESC, then created_at DESC
+            query = query.order_by(
+                desc(InterviewExperience.view_count),
+                desc(InterviewExperience.created_at)
+            )
+        else:  # latest
+            query = query.order_by(desc(InterviewExperience.created_at))
+
+        # Pagination
+        offset = (page - 1) * limit
+        experiences = query.offset(offset).limit(limit).all()
     
     # Build response
     result_list = []
@@ -277,6 +303,14 @@ async def get_experience(
     current_user: Optional[User] = Depends(get_optional_current_user)
 ):
     """Get single experience with full details."""
+    if current_user is None:
+        guest_allowed_ids = latest_visible_experience_ids(db)
+        if experience_id not in guest_allowed_ids:
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Login required to view this experience"
+            )
+
     experience = db.query(InterviewExperience).filter(
         InterviewExperience.id == experience_id
     ).first()

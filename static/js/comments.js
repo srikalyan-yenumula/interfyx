@@ -15,7 +15,7 @@ const CommentSystem = {
 
     init(experienceId, currentUser, allowComments = true) {
         this.experienceId = experienceId;
-        this.currentUser = currentUser;
+        this.currentUser = currentUser || {};
         this.allowComments = allowComments;
         this.cacheDOM();
         this.bindEvents();
@@ -183,11 +183,16 @@ const CommentSystem = {
     },
 
     async postComment(content, parentId = null) {
+        if (!Auth.isAuthenticated()) {
+            Auth.redirectToLogin();
+            return;
+        }
+
         const tempId = 'temp-' + Date.now();
         const newComment = {
             id: tempId,
             content: content,
-            author_name: this.currentUser.name || 'User',
+            author_name: this.currentUser?.name || 'User',
             created_at: new Date().toISOString(),
             parent_id: parentId,
             replies: [],
@@ -274,6 +279,11 @@ const CommentSystem = {
     },
 
     async toggleLike(commentId, btn) {
+        if (!Auth.isAuthenticated()) {
+            Auth.redirectToLogin();
+            return;
+        }
+
         // Prevent spamming
         if (btn.disabled) return;
         btn.disabled = true;
@@ -295,7 +305,10 @@ const CommentSystem = {
             }
         }
 
-        if (!target) return;
+        if (!target) {
+            btn.disabled = false;
+            return;
+        }
 
         // Optimistic Update
         const originalStatus = target.user_has_upvoted;
@@ -432,7 +445,7 @@ const CommentSystem = {
                     </div>
                     
                     <div id="reply-input-${comment.id}" class="hidden flex gap-3 mt-3 mb-4">
-                         <div class="w-8 h-8 rounded-full bg-purple-600 flex items-center justify-center text-white text-xs font-semibold flex-shrink-0 select-none">${(this.currentUser.name || 'U').charAt(0).toUpperCase()}</div>
+                         <div class="w-8 h-8 rounded-full bg-purple-600 flex items-center justify-center text-white text-xs font-semibold flex-shrink-0 select-none">${(this.currentUser?.name || 'U').charAt(0).toUpperCase()}</div>
                         <div class="flex-1">
                             <div class="border-b border-gray-300 dark:border-zinc-700 focus-within:border-black dark:focus-within:border-white transition-colors pb-1">
                                 <textarea class="w-full bg-transparent border-none p-0 text-sm focus:ring-0 text-gray-900 dark:text-white resize-none h-6 placeholder-gray-500" placeholder="Reply..." rows="1" oninput="CommentSystem.autoResizeTextarea(this)"></textarea>
@@ -556,6 +569,11 @@ const CommentSystem = {
     },
 
     async reportComment(commentId) {
+        if (!Auth.isAuthenticated()) {
+            Auth.redirectToLogin();
+            return;
+        }
+
         // Hide menu
         this.closeMenu(commentId);
 
@@ -589,6 +607,11 @@ const CommentSystem = {
     },
 
     submitReply(inputContextId) {
+        if (!Auth.isAuthenticated()) {
+            Auth.redirectToLogin();
+            return;
+        }
+
         const container = document.getElementById(`reply-input-${inputContextId}`);
         if (!container) return;
         const val = container.querySelector('textarea').value.trim();

@@ -382,7 +382,7 @@
 <script src="/static/js/comments.js"></script>
 <script>
     document.addEventListener('DOMContentLoaded', () => {
-        Auth.requireAuth();
+        const isGuest = !Auth.isAuthenticated();
 
         const experienceId = "{{ experience_id }}";
         const currentUser = JSON.parse(localStorage.getItem('user_info') || '{}');
@@ -397,6 +397,8 @@
                 if (response.ok) {
                     const data = await response.json();
                     renderExperience(data);
+                } else if (response.status === 401 && isGuest) {
+                    Auth.redirectToLogin();
                 } else {
                     window.location.href = '/feed'; // Redirect if not found
                 }
@@ -411,12 +413,12 @@
             if (window.CommentSystem) {
                 // Update current user avatar
                 const userAvatar = document.getElementById('current-user-avatar');
-                if (userAvatar && currentUser.name) {
+                if (userAvatar && currentUser?.name) {
                     userAvatar.textContent = currentUser.name.charAt(0).toUpperCase();
                 }
 
                 // Init System
-                CommentSystem.init(experienceId, currentUser, allowComments);
+                CommentSystem.init(experienceId, currentUser, isGuest ? false : allowComments);
             }
         };
 
@@ -648,6 +650,10 @@
         let reportId = null;
 
         window.openReportModal = (type, id) => {
+            if (isGuest) {
+                Auth.redirectToLogin();
+                return;
+            }
             reportTarget = type;
             reportId = id;
             document.getElementById('report-reason').value = '';
@@ -661,6 +667,10 @@
         };
 
         window.submitReport = async () => {
+            if (isGuest) {
+                Auth.redirectToLogin();
+                return;
+            }
             const reason = document.getElementById('report-reason').value.trim();
             if (reason.length < 10) {
                 UI.showToast('Reason must be at least 10 characters', 'error');
@@ -696,6 +706,7 @@
         const saveIcon = document.getElementById('save-icon');
 
         const checkSaveStatus = async () => {
+            if (isGuest) return;
             try {
                 const res = await fetch(`/api/experiences/${experienceId}/is-saved`, {
                     headers: Auth.getHeaders()
@@ -721,6 +732,10 @@
         };
 
         saveBtn.addEventListener('click', async () => {
+            if (isGuest) {
+                Auth.redirectToLogin();
+                return;
+            }
             try {
                 const res = await fetch(`/api/experiences/${experienceId}/save`, {
                     method: 'POST',
@@ -741,6 +756,10 @@
         let experienceTitle = '';
 
         document.getElementById('share-btn').addEventListener('click', () => {
+            if (isGuest) {
+                Auth.redirectToLogin();
+                return;
+            }
             document.getElementById('share-modal').classList.remove('hidden');
             loadFriendsForShare();
         });
@@ -750,6 +769,10 @@
         };
 
         const loadFriendsForShare = async () => {
+            if (isGuest) {
+                Auth.redirectToLogin();
+                return;
+            }
             const list = document.getElementById('share-friends-list');
             list.innerHTML = '<p class="text-center text-gray-500 py-4">Loading friends...</p>';
 
@@ -789,6 +812,10 @@
         };
 
         const shareToFriend = async (userId, userName) => {
+            if (isGuest) {
+                Auth.redirectToLogin();
+                return;
+            }
             try {
                 const title = document.getElementById('exp-company').textContent + ' - ' + document.getElementById('exp-role').textContent;
                 const message = `Hey! Check out this interview experience:\n${title}\n\n${window.location.href}`;
@@ -814,10 +841,16 @@
         };
 
         // Check save status on load
-        checkSaveStatus();
+        if (!isGuest) {
+            checkSaveStatus();
+        }
 
         // Upvote Logic
         window.toggleUpvote = async (expId, btn, icon, countSpan) => {
+            if (isGuest) {
+                Auth.redirectToLogin();
+                return;
+            }
             try {
                 const res = await fetch(`/api/experiences/${expId}/upvote`, {
                     method: 'POST',
@@ -848,6 +881,10 @@
 
         // Chat Request Logic
         window.requestChat = async (userId, sourceExperienceId = null) => {
+            if (isGuest) {
+                Auth.redirectToLogin();
+                return;
+            }
             if (!confirm('Send a chat request to this user?')) return;
 
             const btn = document.getElementById('chat-btn');

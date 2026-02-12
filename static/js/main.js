@@ -13,10 +13,15 @@ const Auth = {
     removeToken: () => localStorage.removeItem('access_token'),
     isAuthenticated: () => !!localStorage.getItem('access_token'),
 
+    // Redirect to login page
+    redirectToLogin: () => {
+        window.location.href = '/login';
+    },
+
     // Check auth and redirect if needed
     requireAuth: () => {
         if (!Auth.isAuthenticated()) {
-            window.location.href = '/login';
+            Auth.redirectToLogin();
         }
     },
 
@@ -31,7 +36,7 @@ const Auth = {
     logout: () => {
         Auth.removeToken();
         localStorage.removeItem('user_info');
-        window.location.href = '/login';
+        Auth.redirectToLogin();
     },
 
     // Get current user info from API

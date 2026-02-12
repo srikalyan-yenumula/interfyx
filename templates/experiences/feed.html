@@ -12,7 +12,7 @@
                 <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">Interview Experiences</h1>
                 <p class="mt-1 text-sm text-gray-500">Learn from seniors who cracked the interview</p>
             </div>
-            <a href="/experience/new"
+            <a id="share-experience-btn" href="/experience/new"
                 class="w-full sm:w-auto inline-flex justify-center items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-primary-600 hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
                 <svg class="h-5 w-5 mr-2" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
@@ -137,8 +137,25 @@
 
 {% block scripts %}
 <script>
+    window.isGuestExplore = false;
+    window.guestHasMoreExperiences = false;
+
+    function guardGuestAction(event) {
+        if (!window.isGuestExplore) return false;
+        if (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            if (typeof event.stopImmediatePropagation === 'function') {
+                event.stopImmediatePropagation();
+            }
+        }
+        Auth.redirectToLogin();
+        return true;
+    }
+
     document.addEventListener('DOMContentLoaded', () => {
-        Auth.requireAuth();
+        const isGuest = !Auth.isAuthenticated();
+        window.isGuestExplore = isGuest;
 
         const feedContainer = document.getElementById('feed-grid');
         const loader = document.getElementById('feed-loader');
@@ -158,6 +175,7 @@
         const sameCollegeHint = document.getElementById('same-college-hint');
         const sameBranchOnlyToggle = document.getElementById('same-branch-only');
         const sameBranchHint = document.getElementById('same-branch-hint');
+        const shareExperienceBtn = document.getElementById('share-experience-btn');
 
         // Track saved experiences
         let savedExperienceIds = new Set();
@@ -230,29 +248,44 @@
             fetchFeed();
         };
 
+        if (shareExperienceBtn && isGuest) {
+            shareExperienceBtn.addEventListener('click', guardGuestAction);
+        }
+
         if (filterToggle && filterPanel) {
-            filterToggle.addEventListener('click', () => {
-                filterPanel.classList.toggle('hidden');
-                const isOpen = !filterPanel.classList.contains('hidden');
-                filterToggle.setAttribute('aria-expanded', isOpen.toString());
-                if (filterChevron) {
-                    filterChevron.classList.toggle('rotate-180', isOpen);
-                }
-            });
+            if (isGuest) {
+                filterToggle.addEventListener('click', guardGuestAction);
+            } else {
+                filterToggle.addEventListener('click', () => {
+                    filterPanel.classList.toggle('hidden');
+                    const isOpen = !filterPanel.classList.contains('hidden');
+                    filterToggle.setAttribute('aria-expanded', isOpen.toString());
+                    if (filterChevron) {
+                        filterChevron.classList.toggle('rotate-180', isOpen);
+                    }
+                });
+            }
         }
 
         if (clearFilterBtns && clearFilterBtns.length) {
-            clearFilterBtns.forEach((btn) => btn.addEventListener('click', clearAllFilters));
+            clearFilterBtns.forEach((btn) => {
+                if (isGuest) {
+                    btn.addEventListener('click', guardGuestAction);
+                } else {
+                    btn.addEventListener('click', clearAllFilters);
+                }
+            });
         }
 
         // Fetch Feed
         const fetchFeed = async () => {
             // Get filter values
-            const formData = new FormData(filterForm);
             const params = new URLSearchParams();
-
-            for (const [key, value] of formData.entries()) {
-                if (value) params.append(key, value);
+            if (!isGuest) {
+                const formData = new FormData(filterForm);
+                for (const [key, value] of formData.entries()) {
+                    if (value) params.append(key, value);
+                }
             }
 
             loader.classList.remove('hidden');
@@ -265,6 +298,7 @@
                 });
 
                 if (response.ok) {
+                    window.guestHasMoreExperiences = response.headers.get('X-Explore-Has-More') === '1';
                     const data = await response.json();
                     const currentSort = document.getElementById('sort_by').value;
                     renderFeed(data, currentSort);
@@ -405,6 +439,34 @@
                 `;
                 feedContainer.appendChild(card);
             });
+
+            if (isGuest && window.guestHasMoreExperiences) {
+                renderLockedTeasers();
+            }
+        };
+
+        const renderLockedTeasers = () => {
+            const teaserCount = 2;
+            for (let i = 0; i < teaserCount; i++) {
+                const teaser = document.createElement('div');
+                teaser.className = 'bg-white dark:bg-zinc-900 overflow-hidden shadow rounded-lg border border-dashed border-primary-300 dark:border-primary-600 transition-shadow cursor-pointer';
+                teaser.onclick = () => Auth.redirectToLogin();
+                teaser.innerHTML = `
+                    <div class="p-4 sm:p-5">
+                        <div class="flex items-center justify-between gap-3">
+                            <div>
+                                <h3 class="text-base font-semibold text-gray-900 dark:text-gray-100">More experiences available</h3>
+                                <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Login to unlock full feed access.</p>
+                            </div>
+                            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-primary-100 text-primary-700 dark:bg-primary-900/40 dark:text-primary-300">Locked</span>
+                        </div>
+                        <button class="mt-4 inline-flex items-center px-3 py-2 rounded-md text-sm font-medium text-white bg-primary-600 hover:bg-primary-700">
+                            Login to unlock more experiences
+                        </button>
+                    </div>
+                `;
+                feedContainer.appendChild(teaser);
+            }
         };
 
         const applyCollegeFilter = (collegeId, collegeName) => {
@@ -429,11 +491,15 @@
         };
 
         window.filterByCollege = (collegeId, collegeName) => {
+            if (isGuest) {
+                Auth.redirectToLogin();
+                return;
+            }
             applyCollegeFilter(collegeId, collegeName);
             fetchFeed();
         };
 
-        if (clearCollegeFilterBtn) {
+        if (clearCollegeFilterBtn && !isGuest) {
             clearCollegeFilterBtn.addEventListener('click', () => {
                 applyCollegeFilter('', '');
                 sameCollegeOnlyToggle.checked = false;
@@ -454,26 +520,33 @@
             return user && user.college ? user.college : null;
         };
 
-        sameCollegeOnlyToggle.addEventListener('change', async () => {
-            if (!sameCollegeOnlyToggle.checked) {
-                applyCollegeFilter('', '');
-                fetchFeed();
-                return;
-            }
+        if (sameCollegeOnlyToggle) {
+            if (isGuest) {
+                sameCollegeOnlyToggle.addEventListener('click', guardGuestAction);
+                sameCollegeOnlyToggle.addEventListener('change', guardGuestAction);
+            } else {
+                sameCollegeOnlyToggle.addEventListener('change', async () => {
+                    if (!sameCollegeOnlyToggle.checked) {
+                        applyCollegeFilter('', '');
+                        fetchFeed();
+                        return;
+                    }
 
-            const college = await getCurrentUserCollege();
-            if (!college) {
-                sameCollegeOnlyToggle.checked = false;
-                sameCollegeHint.classList.remove('hidden');
-                UI.showToast('Set your college in onboarding to use this filter', 'error');
-                updateFilterCount();
-                return;
-            }
+                    const college = await getCurrentUserCollege();
+                    if (!college) {
+                        sameCollegeOnlyToggle.checked = false;
+                        sameCollegeHint.classList.remove('hidden');
+                        UI.showToast('Set your college in onboarding to use this filter', 'error');
+                        updateFilterCount();
+                        return;
+                    }
 
-            sameCollegeHint.classList.add('hidden');
-            applyCollegeFilter(college.id, college.name);
-            fetchFeed();
-        });
+                    sameCollegeHint.classList.add('hidden');
+                    applyCollegeFilter(college.id, college.name);
+                    fetchFeed();
+                });
+            }
+        }
 
         const getCurrentUserBranch = async () => {
             let user = null;
@@ -488,7 +561,7 @@
             return user && user.branch ? user.branch : null;
         };
 
-        if (sameBranchOnlyToggle) {
+        if (sameBranchOnlyToggle && !isGuest) {
             sameBranchOnlyToggle.addEventListener('change', async () => {
                 if (!sameBranchOnlyToggle.checked) {
                     applyBranchFilter('');
@@ -513,28 +586,44 @@
                 applyBranchFilter(branch);
                 fetchFeed();
             });
+        } else if (sameBranchOnlyToggle && isGuest) {
+            sameBranchOnlyToggle.addEventListener('click', guardGuestAction);
+            sameBranchOnlyToggle.addEventListener('change', guardGuestAction);
         }
 
-        // Event Listeners
-        filterForm.addEventListener('change', () => {
+        if (isGuest) {
+            filterForm.querySelectorAll('input, select').forEach((input) => {
+                input.addEventListener('click', guardGuestAction);
+                input.addEventListener('focus', guardGuestAction);
+                input.addEventListener('change', guardGuestAction);
+                input.classList.add('cursor-not-allowed');
+            });
             updateFilterCount();
             fetchFeed();
-        });
-        filterForm.addEventListener('input', debounce(() => {
-            updateFilterCount();
-            fetchFeed();
-        }, 500));
+        } else {
+            // Event Listeners
+            filterForm.addEventListener('change', () => {
+                updateFilterCount();
+                fetchFeed();
+            });
+            filterForm.addEventListener('input', debounce(() => {
+                updateFilterCount();
+                fetchFeed();
+            }, 500));
 
-        // Initial load - fetch saved experiences first, then feed
-        (async () => {
-            await fetchSavedExperiences();
-            updateFilterCount();
-            fetchFeed();
-        })();
+            // Initial load - fetch saved experiences first, then feed
+            (async () => {
+                await fetchSavedExperiences();
+                updateFilterCount();
+                fetchFeed();
+            })();
+        }
     });
 
     // Toggle Save Experience
     async function toggleSave(experienceId, btn) {
+        if (guardGuestAction()) return;
+
         // Optimistic UI update for ALL matching buttons
         const allBtns = document.querySelectorAll(`.js-save-btn-${experienceId}`);
         const isCurrentlySaved = btn.classList.contains('text-primary-500');
@@ -612,6 +701,8 @@
 
     // Toggle Upvote Experience
     async function toggleUpvote(experienceId, btn) {
+        if (guardGuestAction()) return;
+
         // Optimistic UI update
         const allBtns = document.querySelectorAll(`.js-upvote-btn-${experienceId}`);
         const isCurrentlyUpvoted = btn.classList.contains('text-primary-500');
@@ -699,6 +790,8 @@
     let shareExperienceTitle = '';
 
     function openShareModal(experienceId, title) {
+        if (guardGuestAction()) return;
+
         shareExperienceId = experienceId;
         shareExperienceTitle = title;
         document.getElementById('share-modal').classList.remove('hidden');
@@ -712,6 +805,8 @@
     }
 
     async function loadFriendsForShare() {
+        if (guardGuestAction()) return;
+
         const list = document.getElementById('share-friends-list');
         list.innerHTML = '<p class="text-center text-gray-500 py-4">Loading friends...</p>';
 
@@ -751,6 +846,8 @@
     }
 
     async function shareToFriend(userId, userName) {
+        if (guardGuestAction()) return;
+
         try {
             const message = `Hey! Check out this interview experience:\n${shareExperienceTitle}\n\n${window.location.origin}/experience/${shareExperienceId}`;
 
