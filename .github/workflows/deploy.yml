@@ -105,7 +105,12 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run staging smoke tests
-        run: python scripts/smoke_test.py
+        run: |
+          if [ -z "$SMOKE_BASE_URL" ]; then
+            echo "STAGING_BASE_URL is not configured; skipping staging smoke tests."
+            exit 0
+          fi
+          python scripts/smoke_test.py
 
   deploy-production:
     if: github.event_name == 'workflow_dispatch' && github.event.inputs.target == 'production'
@@ -145,4 +150,9 @@ jobs:
           pip install -r requirements.txt
 
       - name: Run production smoke tests
-        run: python scripts/smoke_test.py
+        run: |
+          if [ -z "$SMOKE_BASE_URL" ]; then
+            echo "PRODUCTION_BASE_URL is not configured; skipping production smoke tests."
+            exit 0
+          fi
+          python scripts/smoke_test.py
