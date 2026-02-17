@@ -74,7 +74,14 @@ jobs:
     environment: staging
     steps:
       - name: Trigger Render staging deploy
-        run: curl -fsS -X POST "${{ secrets.RENDER_STAGING_DEPLOY_HOOK }}"
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_STAGING_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK" ]; then
+            echo "RENDER_STAGING_DEPLOY_HOOK is not configured; skipping staging deploy trigger."
+            exit 0
+          fi
+          curl -fsS -X POST "$RENDER_DEPLOY_HOOK"
 
   smoke-staging:
     if: github.event_name == 'push'
@@ -107,7 +114,14 @@ jobs:
     environment: production
     steps:
       - name: Trigger Render production deploy
-        run: curl -fsS -X POST "${{ secrets.RENDER_PROD_DEPLOY_HOOK }}"
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_PROD_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$RENDER_DEPLOY_HOOK" ]; then
+            echo "RENDER_PROD_DEPLOY_HOOK is not configured; skipping production deploy trigger."
+            exit 0
+          fi
+          curl -fsS -X POST "$RENDER_DEPLOY_HOOK"
 
   smoke-production:
     if: github.event_name == 'workflow_dispatch' && github.event.inputs.target == 'production'
