@@ -16,6 +16,15 @@ KEYBOARD_MASH_PATTERNS = [
     r"(.)\1{4,}",  # Any character repeated 5+ times
 ]
 
+# Sensitive interview-disclosure patterns that should be auto-flagged
+SENSITIVE_DISCLOSURE_PATTERNS = [
+    r"\bconfidential\b",
+    r"\bnda\b",
+    r"\bnon[-\s]?disclosure\b",
+    r"\bdo\s+not\s+share\b",
+    r"\bexact\s+question(?:s)?\b",
+]
+
 # Minimum content length to apply nonsense detection (short content is allowed)
 MIN_LENGTH_FOR_CHECK = 20
 
@@ -29,11 +38,18 @@ def check_content_safety(content: str) -> Tuple[bool, List[str]]:
     """
     matched_reasons = []
     
-    # Skip check for very short content
-    if len(content.strip()) < MIN_LENGTH_FOR_CHECK:
-        return False, []
-    
     content_lower = content.lower()
+
+    # 0. Check for sensitive/confidential interview-disclosure terms first.
+    # This applies even to short text snippets.
+    for pattern in SENSITIVE_DISCLOSURE_PATTERNS:
+        if re.search(pattern, content_lower):
+            matched_reasons.append("Contains sensitive/confidential interview disclosure terms")
+            break
+
+    # Skip nonsense-only checks for very short content
+    if len(content.strip()) < MIN_LENGTH_FOR_CHECK:
+        return len(matched_reasons) > 0, matched_reasons
     
     # 1. Check for keyboard mashing patterns
     for pattern in KEYBOARD_MASH_PATTERNS:
