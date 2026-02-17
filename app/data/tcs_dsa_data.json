@@ -88,17 +88,6 @@
 },
 "difficulty": "Medium"
 },
-"Advanced DSA Problem": {
-"topics": [
-"Dynamic Programming",
-"Graphs"
-],
-"total_count": 3.5,
-"roles": {
-"Prime": 3.5
-},
-"difficulty": "Hard"
-},
 "String Traversal Logic": {
 "topics": [
 "Strings"
