@@ -1,0 +1,593 @@
+{% extends "base.html" %}
+
+{% block title %}{{ company_name }} {{ selected_topic_name }} - Prep Hub{% endblock %}
+
+{% block content %}
+<div class="max-w-screen-xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-6xl mx-auto space-y-6">
+        <div class="bg-white dark:bg-zinc-900 rounded-lg shadow border border-gray-200 dark:border-zinc-800 p-6">
+            <p class="text-xs uppercase tracking-wide text-primary-600 font-semibold">Prep Hub</p>
+            <h1 class="mt-2 text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">{{ company_name }} - {{ selected_topic_name }}</h1>
+            <p class="mt-2 text-sm text-gray-600 dark:text-gray-400">
+                Structured breakdown of frequently discussed DSA problems and themes from available experience data.
+            </p>
+            <a href="/prep-hub"
+                class="mt-4 inline-flex items-center rounded-md border border-gray-300 dark:border-zinc-700 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">
+                Back to Prep Hub
+            </a>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="bg-white dark:bg-zinc-900 rounded-lg border border-gray-200 dark:border-zinc-800 p-4 shadow-sm">
+                <p class="text-xs uppercase text-gray-500 dark:text-gray-400 tracking-wide">Total Experiences</p>
+                <p class="mt-2 text-2xl font-bold text-gray-900 dark:text-gray-100">{{ dsa_overview.total_experiences }}</p>
+            </div>
+            <div class="bg-white dark:bg-zinc-900 rounded-lg border border-gray-200 dark:border-zinc-800 p-4 shadow-sm">
+                <p class="text-xs uppercase text-gray-500 dark:text-gray-400 tracking-wide">Unique DSA Problems</p>
+                <p class="mt-2 text-2xl font-bold text-gray-900 dark:text-gray-100">{{ dsa_overview.unique_dsa_problems }}</p>
+            </div>
+        </div>
+
+        <div class="bg-white dark:bg-zinc-900 rounded-lg border border-gray-200 dark:border-zinc-800 p-4 sm:p-5 shadow-sm">
+            <div class="flex items-center justify-between gap-3">
+                <h2 class="text-lg font-semibold text-gray-900 dark:text-gray-100">Filters</h2>
+                <button id="clear-filters-btn" type="button"
+                    class="inline-flex items-center rounded-md border border-gray-300 dark:border-zinc-700 px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">
+                    Clear Filters
+                </button>
+            </div>
+
+            <div class="mt-4 space-y-4">
+                <div>
+                    <p class="text-sm font-medium text-gray-800 dark:text-gray-200">Category</p>
+                    <div class="mt-2 flex flex-wrap gap-2">
+                        {% for category in filter_metadata.categories %}
+                        <button type="button" data-category-btn="{{ category.slug }}"
+                            class="rounded-md border px-3 py-1.5 text-xs font-medium border-gray-300 dark:border-zinc-600 bg-white dark:bg-zinc-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-zinc-700 transition-colors">
+                            {{ category.label }}
+                        </button>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div>
+                    <div>
+                        <p class="text-sm font-medium text-gray-800 dark:text-gray-200">Themes</p>
+                        <div class="relative mt-2">
+                            <button id="theme-filter-toggle" type="button"
+                                class="w-full inline-flex items-center justify-between rounded-md border border-gray-300 dark:border-zinc-700 bg-white dark:bg-zinc-800 px-3 py-2 text-sm text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-zinc-700 transition-colors">
+                                <span id="theme-filter-label">All Themes</span>
+                                <svg class="h-4 w-4 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                                </svg>
+                            </button>
+                            <div id="theme-filter-panel"
+                                class="hidden absolute z-20 mt-2 w-full max-h-56 overflow-y-auto rounded-md border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 shadow-lg p-2 space-y-2">
+                                {% if filter_metadata.themes %}
+                                {% for theme in filter_metadata.themes %}
+                                <label class="flex items-center justify-between gap-3 text-sm text-gray-700 dark:text-gray-200">
+                                    <span class="flex items-center gap-2 min-w-0">
+                                        <input type="checkbox" data-theme-checkbox value="{{ theme.name }}"
+                                            class="h-4 w-4 rounded border-gray-300 dark:border-zinc-600 text-primary-600 focus:ring-primary-500">
+                                        <span class="truncate">{{ theme.name }}</span>
+                                    </span>
+                                    <span class="text-xs text-gray-500 dark:text-gray-400">({{ theme.question_count_display or theme.distribution_count_display }})</span>
+                                </label>
+                                {% endfor %}
+                                {% else %}
+                                <p class="text-sm text-gray-500 dark:text-gray-400">No themes available.</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <p class="text-sm font-medium text-gray-800 dark:text-gray-200">Difficulty</p>
+                        <div class="mt-2 flex flex-wrap gap-2">
+                            <button type="button" data-difficulty-btn="all"
+                                class="rounded-md border px-3 py-1.5 text-xs font-medium border-gray-300 dark:border-zinc-600 bg-white dark:bg-zinc-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-zinc-700 transition-colors">
+                                All
+                            </button>
+                            {% for difficulty in filter_metadata.difficulties %}
+                            <button type="button" data-difficulty-btn="{{ difficulty.slug }}"
+                                class="rounded-md border px-3 py-1.5 text-xs font-medium border-gray-300 dark:border-zinc-600 bg-white dark:bg-zinc-800 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-zinc-700 transition-colors">
+                                {{ difficulty.name }}
+                            </button>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="theme-sections-container" class="space-y-6"></div>
+
+        <div id="no-filter-results"
+            class="hidden bg-white dark:bg-zinc-900 rounded-lg border border-gray-200 dark:border-zinc-800 p-5 text-center text-sm text-gray-500 dark:text-gray-400">
+            No results for selected filters.
+        </div>
+
+        <div class="flex justify-center">
+            <button id="load-more-themes-btn" type="button"
+                class="hidden rounded-md border border-gray-300 dark:border-zinc-700 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">
+                Load More Themes
+            </button>
+        </div>
+    </div>
+</div>
+
+<script id="filter-metadata-json" type="application/json">{{ filter_metadata | tojson }}</script>
+<script id="initial-theme-page-json" type="application/json">{{ initial_theme_page | tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const companySlug = '{{ company_slug }}';
+        const topicSlug = '{{ topic_slug }}';
+        const themePageSize = Number('{{ theme_page_size }}') || 12;
+        const problemPageSize = Number('{{ problem_page_size }}') || 8;
+        const filterMetadata = JSON.parse(document.getElementById('filter-metadata-json')?.textContent || '{}');
+        const initialThemePage = JSON.parse(document.getElementById('initial-theme-page-json')?.textContent || '{}');
+        const categoryButtons = Array.from(document.querySelectorAll('[data-category-btn]'));
+        const themeCheckboxes = Array.from(document.querySelectorAll('[data-theme-checkbox]'));
+        const difficultyButtons = Array.from(document.querySelectorAll('[data-difficulty-btn]'));
+        const clearBtn = document.getElementById('clear-filters-btn');
+        const noResultsEl = document.getElementById('no-filter-results');
+        const loadMoreThemesBtn = document.getElementById('load-more-themes-btn');
+        const sectionsContainer = document.getElementById('theme-sections-container');
+        const themeToggle = document.getElementById('theme-filter-toggle');
+        const themePanel = document.getElementById('theme-filter-panel');
+        const themeLabel = document.getElementById('theme-filter-label');
+
+        const validCategories = new Set((filterMetadata.categories || []).map((item) => item.slug));
+        const validThemes = new Set((filterMetadata.themes || []).map((item) => item.name));
+        const validDifficulties = new Set(
+            (filterMetadata.difficulties || [])
+                .map((item) => String(item.slug || '').toLowerCase())
+                .filter(Boolean)
+        );
+        const state = {
+            category: 'all',
+            themes: new Set(),
+            difficulty: 'all',
+            page: 1,
+            hasMoreThemes: false,
+            loadingThemes: false,
+        };
+        const completedStorageKey = `prep-hub-completed:${companySlug}:${topicSlug}`;
+        const completedProblemKeys = new Set();
+
+        const parseCSV = (value) => {
+            if (!value) return [];
+            const seen = new Set();
+            return value.split(',').map((item) => item.trim()).filter((item) => {
+                if (!item || seen.has(item)) return false;
+                seen.add(item);
+                return true;
+            });
+        };
+
+        const escapeHtml = (value) => (
+            String(value || '')
+                .replaceAll('&', '&amp;')
+                .replaceAll('<', '&lt;')
+                .replaceAll('>', '&gt;')
+                .replaceAll('"', '&quot;')
+                .replaceAll("'", '&#039;')
+        );
+
+        const getProblemKey = (problemName) => String(problemName || '').trim().toLowerCase();
+
+        const loadCompletedProblems = () => {
+            try {
+                const raw = window.localStorage.getItem(completedStorageKey);
+                if (!raw) return;
+                const parsed = JSON.parse(raw);
+                if (!Array.isArray(parsed)) return;
+                parsed.forEach((item) => {
+                    if (typeof item === 'string' && item) completedProblemKeys.add(item);
+                });
+            } catch (error) {
+                // Ignore bad or unavailable storage.
+            }
+        };
+
+        const persistCompletedProblems = () => {
+            try {
+                window.localStorage.setItem(
+                    completedStorageKey,
+                    JSON.stringify(Array.from(completedProblemKeys))
+                );
+            } catch (error) {
+                // Ignore bad or unavailable storage.
+            }
+        };
+
+        const applyCompletedProblemStyles = (problemItem, isCompleted) => {
+            if (!problemItem) return;
+            problemItem.classList.toggle('opacity-80', isCompleted);
+            const titleNode = problemItem.querySelector('[data-problem-title="1"]');
+            if (!titleNode) return;
+            titleNode.classList.toggle('text-gray-500', isCompleted);
+            titleNode.classList.toggle('dark:text-gray-400', isCompleted);
+            titleNode.classList.toggle('text-gray-900', !isCompleted);
+            titleNode.classList.toggle('dark:text-gray-100', !isCompleted);
+        };
+
+        const applyCategoryButtonStyles = () => {
+            categoryButtons.forEach((button) => {
+                const isActive = button.dataset.categoryBtn === state.category;
+                button.classList.toggle('bg-primary-600', isActive);
+                button.classList.toggle('text-white', isActive);
+                button.classList.toggle('border-primary-600', isActive);
+                button.classList.toggle('bg-white', !isActive);
+                button.classList.toggle('dark:bg-zinc-800', !isActive);
+                button.classList.toggle('text-gray-700', !isActive);
+                button.classList.toggle('dark:text-gray-200', !isActive);
+                button.classList.toggle('border-gray-300', !isActive);
+                button.classList.toggle('dark:border-zinc-600', !isActive);
+            });
+        };
+
+        const applyDifficultyButtonStyles = () => {
+            difficultyButtons.forEach((button) => {
+                const isActive = button.dataset.difficultyBtn === state.difficulty;
+                button.classList.toggle('bg-primary-600', isActive);
+                button.classList.toggle('text-white', isActive);
+                button.classList.toggle('border-primary-600', isActive);
+                button.classList.toggle('bg-white', !isActive);
+                button.classList.toggle('dark:bg-zinc-800', !isActive);
+                button.classList.toggle('text-gray-700', !isActive);
+                button.classList.toggle('dark:text-gray-200', !isActive);
+                button.classList.toggle('border-gray-300', !isActive);
+                button.classList.toggle('dark:border-zinc-600', !isActive);
+            });
+        };
+
+        const updateDropdownLabels = () => {
+            if (themeLabel) {
+                themeLabel.textContent = state.themes.size === 0
+                    ? 'All Themes'
+                    : state.themes.size === 1
+                        ? Array.from(state.themes)[0]
+                        : `${state.themes.size} themes selected`;
+            }
+        };
+
+        const syncControlValues = () => {
+            applyCategoryButtonStyles();
+            applyDifficultyButtonStyles();
+            themeCheckboxes.forEach((checkbox) => { checkbox.checked = state.themes.has(checkbox.value); });
+            updateDropdownLabels();
+        };
+
+        const syncUrl = () => {
+            const params = new URLSearchParams();
+            if (state.category !== 'all') params.set('category', state.category);
+            if (state.themes.size > 0) params.set('themes', Array.from(state.themes).join(','));
+            if (state.difficulty !== 'all') params.set('difficulty', state.difficulty);
+            if (state.page > 1) params.set('page', String(state.page));
+            const query = params.toString();
+            const nextUrl = query ? `${window.location.pathname}?${query}` : window.location.pathname;
+            window.history.replaceState({}, '', nextUrl);
+        };
+
+        const getDifficultyBadgeHtml = (problem) => {
+            const slug = String(problem.difficulty_slug || problem.difficulty || '').trim().toLowerCase();
+            const normalizedSlug = slug || 'unknown';
+            let label = String(problem.difficulty || '').trim();
+            if (!label) {
+                label = normalizedSlug ? normalizedSlug.charAt(0).toUpperCase() + normalizedSlug.slice(1) : 'Unknown';
+            }
+
+            let difficultyStyle = 'bg-gray-100 text-gray-700 dark:bg-zinc-700 dark:text-gray-300';
+            if (normalizedSlug === 'easy') {
+                difficultyStyle = 'bg-green-100 text-green-700 dark:bg-zinc-700 dark:text-green-400';
+            } else if (normalizedSlug === 'medium') {
+                difficultyStyle = 'bg-yellow-100 text-yellow-700 dark:bg-zinc-700 dark:text-yellow-400';
+            } else if (normalizedSlug === 'hard') {
+                difficultyStyle = 'bg-red-100 text-red-700 dark:bg-zinc-700 dark:text-red-400';
+            }
+
+            return `<span class="px-3 py-1 rounded-full text-xs font-medium capitalize ${difficultyStyle}">${escapeHtml(label)}</span>`;
+        };
+
+        const createProblemHtml = (problem) => {
+            const topics = (problem.topics || []).map((topic) => `
+                <span class="inline-flex items-center text-xs px-2 py-1 rounded-full bg-blue-50 text-blue-700 dark:bg-blue-900/30 dark:text-blue-300 border border-blue-100 dark:border-blue-800">${escapeHtml(topic)}</span>
+            `).join('');
+            const score = Number(problem.total_count);
+            const isOptional = Number.isFinite(score) && score < 0.5;
+            const difficultyBadge = getDifficultyBadgeHtml(problem);
+            const problemKey = getProblemKey(problem.problem_name);
+            const isCompleted = completedProblemKeys.has(problemKey);
+            const checkboxChecked = isCompleted ? 'checked' : '';
+            const titleClass = isCompleted
+                ? 'font-medium text-gray-500 dark:text-gray-400'
+                : 'font-medium text-gray-900 dark:text-gray-100';
+            const optionalBadge = isOptional
+                ? '<span class="inline-flex items-center text-xs px-2 py-1 rounded-full bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-300 border border-amber-100 dark:border-amber-800">Optional</span>'
+                : '';
+            return `
+                <li class="rounded-md border border-gray-200 dark:border-zinc-700 bg-gray-50 dark:bg-zinc-800 p-3${isCompleted ? ' opacity-80' : ''}" data-problem-item="1">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0 flex items-start gap-2">
+                            <input type="checkbox" data-problem-complete-checkbox="1" data-problem-key="${escapeHtml(problemKey)}"
+                                class="mt-0.5 h-4 w-4 rounded border-gray-300 dark:border-zinc-600 text-primary-600 focus:ring-primary-500" ${checkboxChecked}>
+                            <p class="${titleClass}" data-problem-title="1">${escapeHtml(problem.problem_name)}</p>
+                        </div>
+                        <div class="shrink-0">${difficultyBadge}</div>
+                    </div>
+                    <div class="mt-2 flex items-start justify-between gap-3">
+                        <div class="flex flex-wrap gap-2">${topics}</div>
+                        ${optionalBadge ? `<div class="shrink-0">${optionalBadge}</div>` : ''}
+                    </div>
+                </li>
+            `;
+        };
+
+        const createThemeHtml = (theme) => {
+            const problemsHtml = (theme.problems || []).map(createProblemHtml).join('');
+            const loadMore = theme.has_more_problems ? `
+                <button type="button" data-load-more-problems-btn="1" data-theme-slug="${escapeHtml(theme.theme_slug)}"
+                    data-current-offset="${(theme.problems || []).length}"
+                    class="mt-3 rounded-md border border-gray-300 dark:border-zinc-600 px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-zinc-700 transition-colors">
+                    Load More Problems
+                </button>
+            ` : '';
+            return `
+                <article class="bg-white dark:bg-zinc-900 rounded-lg border border-gray-200 dark:border-zinc-800 p-4 shadow-sm"
+                    data-theme-article="1" data-theme-name="${escapeHtml(theme.theme_name)}" data-theme-slug="${escapeHtml(theme.theme_slug)}" data-section-slug="${escapeHtml(theme.section_slug)}">
+                    <h3 class="text-base sm:text-lg font-semibold text-gray-900 dark:text-gray-100">${escapeHtml(theme.theme_name)}</h3>
+                    <ul class="mt-4 space-y-3" data-problem-list="1">${problemsHtml}</ul>
+                    ${loadMore}
+                </article>
+            `;
+        };
+
+        const getSectionElement = (section) => {
+            let sectionEl = sectionsContainer.querySelector(`[data-section-slug="${CSS.escape(section.section_slug)}"]`);
+            if (sectionEl) return sectionEl;
+            sectionEl = document.createElement('section');
+            sectionEl.className = 'space-y-4';
+            sectionEl.dataset.sectionSlug = section.section_slug;
+            sectionEl.innerHTML = `
+                <div class="flex items-center justify-between">
+                    <h2 class="text-xl font-bold text-gray-900 dark:text-gray-100">${escapeHtml(section.section_name)}</h2>
+                    <span class="text-xs text-gray-500 dark:text-gray-400" data-section-count="1">0 theme(s)</span>
+                </div>
+                <div class="space-y-4" data-section-themes="1"></div>
+            `;
+            sectionsContainer.appendChild(sectionEl);
+            return sectionEl;
+        };
+
+        const refreshCountsAndVisibility = () => {
+            const sections = Array.from(sectionsContainer.querySelectorAll('[data-section-slug]'));
+            sections.forEach((sectionEl) => {
+                const count = sectionEl.querySelectorAll('[data-theme-article="1"]').length;
+                const countNode = sectionEl.querySelector('[data-section-count="1"]');
+                if (countNode) countNode.textContent = `${count} theme(s)`;
+            });
+
+            const visibleThemes = sectionsContainer.querySelectorAll('[data-theme-article="1"]').length;
+            if (noResultsEl) noResultsEl.classList.toggle('hidden', visibleThemes > 0);
+            if (loadMoreThemesBtn) {
+                loadMoreThemesBtn.classList.toggle('hidden', !state.hasMoreThemes || visibleThemes === 0);
+                loadMoreThemesBtn.disabled = state.loadingThemes;
+                loadMoreThemesBtn.textContent = state.loadingThemes ? 'Loading...' : 'Load More Themes';
+            }
+        };
+
+        const appendThemePage = (payload, reset) => {
+            if (reset) sectionsContainer.innerHTML = '';
+            (payload.sections || []).forEach((section) => {
+                const sectionEl = getSectionElement(section);
+                const themeWrap = sectionEl.querySelector('[data-section-themes="1"]');
+                (section.themes || []).forEach((theme) => {
+                    themeWrap.insertAdjacentHTML('beforeend', createThemeHtml(theme));
+                });
+            });
+            state.hasMoreThemes = Boolean(payload.has_more);
+            refreshCountsAndVisibility();
+        };
+
+        const fetchThemePage = async (pageNumber) => {
+            const params = new URLSearchParams({
+                category: state.category,
+                offset: String((pageNumber - 1) * themePageSize),
+                limit: String(themePageSize),
+                problem_limit: String(problemPageSize),
+            });
+            if (state.themes.size > 0) params.set('themes', Array.from(state.themes).join(','));
+            if (state.difficulty !== 'all') params.set('difficulty', state.difficulty);
+            const response = await fetch(`/api/prep-hub/${companySlug}/${topicSlug}/themes?${params.toString()}`, { credentials: 'same-origin' });
+            if (!response.ok) throw new Error('failed');
+            return response.json();
+        };
+
+        const sameFilters = (applied) => {
+            if (!applied) return false;
+            const payloadThemes = Array.isArray(applied.themes) ? applied.themes : [];
+            const payloadDifficulty = String(applied.difficulty || 'all').toLowerCase();
+            if ((applied.category || 'all') !== state.category) return false;
+            if (payloadThemes.length !== state.themes.size) return false;
+            if (payloadThemes.some((item) => !state.themes.has(item))) return false;
+            if (payloadDifficulty !== state.difficulty) return false;
+            return true;
+        };
+
+        const loadPage = async (pageNumber, reset, payload = null) => {
+            state.loadingThemes = true;
+            refreshCountsAndVisibility();
+            try {
+                const nextPayload = payload || await fetchThemePage(pageNumber);
+                appendThemePage(nextPayload, reset);
+                state.page = pageNumber;
+                syncUrl();
+                return true;
+            } catch (error) {
+                if (reset) {
+                    sectionsContainer.innerHTML = '';
+                    state.hasMoreThemes = false;
+                }
+                refreshCountsAndVisibility();
+                return false;
+            } finally {
+                state.loadingThemes = false;
+                refreshCountsAndVisibility();
+            }
+        };
+
+        const reloadForState = async () => {
+            const targetPage = state.page;
+            const initialUsable = (
+                targetPage === 1 &&
+                Number(initialThemePage.offset || 0) === 0 &&
+                sameFilters(initialThemePage.applied_filters)
+            );
+            if (initialUsable) {
+                appendThemePage(initialThemePage, true);
+                state.page = 1;
+                syncUrl();
+                return;
+            }
+            const ok = await loadPage(1, true);
+            if (!ok || targetPage <= 1) return;
+            for (let page = 2; page <= targetPage; page += 1) {
+                const pageOk = await loadPage(page, false);
+                if (!pageOk) break;
+            }
+        };
+
+        const initializeFromQuery = () => {
+            const params = new URLSearchParams(window.location.search);
+            const category = String(params.get('category') || 'all').toLowerCase();
+            state.category = validCategories.has(category) ? category : 'all';
+            state.themes = new Set(parseCSV(params.get('themes')).filter((item) => validThemes.has(item)));
+            const difficulty = String(params.get('difficulty') || 'all').toLowerCase();
+            state.difficulty = difficulty === 'all' || validDifficulties.has(difficulty) ? difficulty : 'all';
+            const page = Number(params.get('page') || '1');
+            state.page = Number.isFinite(page) && page > 0 ? Math.floor(page) : 1;
+        };
+
+        const applyFilterChange = async () => {
+            state.page = 1;
+            syncControlValues();
+            await reloadForState();
+        };
+
+        categoryButtons.forEach((button) => {
+            button.addEventListener('click', async () => {
+                state.category = button.dataset.categoryBtn;
+                await applyFilterChange();
+            });
+        });
+
+        themeCheckboxes.forEach((checkbox) => {
+            checkbox.addEventListener('change', async () => {
+                if (checkbox.checked) state.themes.add(checkbox.value);
+                else state.themes.delete(checkbox.value);
+                updateDropdownLabels();
+                await applyFilterChange();
+            });
+        });
+
+        difficultyButtons.forEach((button) => {
+            button.addEventListener('click', async () => {
+                state.difficulty = button.dataset.difficultyBtn || 'all';
+                await applyFilterChange();
+            });
+        });
+
+        if (clearBtn) {
+            clearBtn.addEventListener('click', async () => {
+                state.category = 'all';
+                state.themes.clear();
+                state.difficulty = 'all';
+                state.page = 1;
+                syncControlValues();
+                await reloadForState();
+            });
+        }
+
+        if (loadMoreThemesBtn) {
+            loadMoreThemesBtn.addEventListener('click', async () => {
+                if (!state.hasMoreThemes || state.loadingThemes) return;
+                await loadPage(state.page + 1, false);
+            });
+        }
+
+        sectionsContainer.addEventListener('click', async (event) => {
+            const button = event.target.closest('[data-load-more-problems-btn="1"]');
+            if (!button || button.disabled) return;
+
+            const params = new URLSearchParams({
+                offset: String(Number(button.dataset.currentOffset || '0')),
+                limit: String(problemPageSize),
+            });
+            if (state.difficulty !== 'all') params.set('difficulty', state.difficulty);
+
+            button.disabled = true;
+            button.textContent = 'Loading...';
+            try {
+                const response = await fetch(`/api/prep-hub/${companySlug}/${topicSlug}/themes/${button.dataset.themeSlug}/problems?${params.toString()}`, {
+                    credentials: 'same-origin',
+                });
+                if (!response.ok) throw new Error('failed');
+                const payload = await response.json();
+                const list = button.closest('[data-theme-article="1"]')?.querySelector('[data-problem-list="1"]');
+                const items = Array.isArray(payload.items) ? payload.items : [];
+                if (!list) return;
+                items.forEach((item) => list.insertAdjacentHTML('beforeend', createProblemHtml(item)));
+                button.dataset.currentOffset = String(Number(button.dataset.currentOffset || '0') + items.length);
+                if (!payload.has_more) {
+                    button.remove();
+                } else {
+                    button.disabled = false;
+                    button.textContent = 'Load More Problems';
+                }
+            } catch (error) {
+                button.disabled = false;
+                button.textContent = 'Retry';
+            }
+        });
+
+        sectionsContainer.addEventListener('change', (event) => {
+            const checkbox = event.target.closest('[data-problem-complete-checkbox="1"]');
+            if (!checkbox) return;
+            const problemKey = String(checkbox.dataset.problemKey || '').trim().toLowerCase();
+            if (!problemKey) return;
+
+            if (checkbox.checked) completedProblemKeys.add(problemKey);
+            else completedProblemKeys.delete(problemKey);
+            persistCompletedProblems();
+
+            const allProblemCheckboxes = sectionsContainer.querySelectorAll('[data-problem-complete-checkbox="1"]');
+            allProblemCheckboxes.forEach((node) => {
+                const key = String(node.dataset.problemKey || '').trim().toLowerCase();
+                if (key !== problemKey) return;
+                node.checked = checkbox.checked;
+                applyCompletedProblemStyles(node.closest('[data-problem-item="1"]'), checkbox.checked);
+            });
+        });
+
+        if (themeToggle && themePanel) {
+            themeToggle.addEventListener('click', (event) => {
+                event.stopPropagation();
+                themePanel.classList.toggle('hidden');
+            });
+        }
+        document.addEventListener('click', (event) => {
+            if (themePanel && themeToggle && !themePanel.contains(event.target) && !themeToggle.contains(event.target)) {
+                themePanel.classList.add('hidden');
+            }
+        });
+
+        loadCompletedProblems();
+        initializeFromQuery();
+        syncControlValues();
+        reloadForState();
+    });
+</script>
+{% endblock %}

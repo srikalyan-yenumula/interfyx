@@ -1,0 +1,1701 @@
+{
+"total_experiences": 100,
+"total_dsa_mentions": 96.3,
+"unique_dsa_problems": 151,
+"problem_counts": {
+"Prime Factorization": {
+"topics": [
+"Mathematical"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Maximum Profit Subarray with Constraint": {
+"topics": [
+"Arrays",
+"Sliding Window",
+"Dynamic Programming"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Hard"
+},
+"Longest Common Subsequence": {
+"topics": [
+"Dynamic Programming",
+"Strings"
+],
+"total_count": 1.2,
+"roles": {
+"Prime": 1.0,
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Fibonacci": {
+"topics": [
+"Recursion",
+"Dynamic Programming",
+"Mathematical"
+],
+"total_count": 3.4,
+"roles": {
+"Prime": 1.0,
+"Ninja": 0.2,
+"Digital": 1.5,
+"General": 0.7
+},
+"difficulty": "Easy"
+},
+"Binary Search Tree Implementation": {
+"topics": [
+"Trees"
+],
+"total_count": 3.1,
+"roles": {
+"Prime": 1.7,
+"General": 0.4,
+"Digital": 1.0
+},
+"difficulty": "Medium"
+},
+"Linked List Cycle Detection (Tortoise and Hare)": {
+"topics": [
+"Linked List",
+"Two Pointers"
+],
+"total_count": 1.0,
+"roles": {
+"Prime": 1.0
+},
+"difficulty": "Medium"
+},
+"Longest Palindromic Substring": {
+"topics": [
+"Strings",
+"Dynamic Programming",
+"Two Pointers"
+],
+"total_count": 1.2,
+"roles": {
+"Prime": 1.0,
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Advanced DSA Problem": {
+"topics": [
+"Dynamic Programming",
+"Graphs"
+],
+"total_count": 3.5,
+"roles": {
+"Prime": 3.5
+},
+"difficulty": "Hard"
+},
+"String Traversal Logic": {
+"topics": [
+"Strings"
+],
+"total_count": 1.4,
+"roles": {
+"Prime": 0.4,
+"Ignite": 1.0
+},
+"difficulty": "Easy"
+},
+"Doubly Linked List Implementation": {
+"topics": [
+"Linked List"
+],
+"total_count": 0.2,
+"roles": {
+"Prime": 0.2
+},
+"difficulty": "Medium"
+},
+"Median of Two Sorted Arrays": {
+"topics": [
+"Arrays",
+"Searching",
+"Divide and Conquer"
+],
+"total_count": 0.4,
+"roles": {
+"General": 0.4
+},
+"difficulty": "Hard"
+},
+"Permutations of Array": {
+"topics": [
+"Arrays",
+"Recursion",
+"Backtracking"
+],
+"total_count": 0.4,
+"roles": {
+"General": 0.4
+},
+"difficulty": "Medium"
+},
+"Stack Implementation using Linked List": {
+"topics": [
+"Stack",
+"Linked List"
+],
+"total_count": 0.4,
+"roles": {
+"General": 0.4
+},
+"difficulty": "Medium"
+},
+"RGB Colors": {
+"topics": [
+"Strings"
+],
+"total_count": 1.0,
+"roles": {
+"Prime": 1.0
+},
+"difficulty": "Easy"
+},
+"Tallest Billboard": {
+"topics": [
+"Arrays",
+"Dynamic Programming"
+],
+"total_count": 1.0,
+"roles": {
+"Prime": 1.0
+},
+"difficulty": "Hard"
+},
+"Detect Cycle in Directed Graph": {
+"topics": [
+"Graphs",
+"Recursion"
+],
+"total_count": 0.7,
+"roles": {
+"General": 0.7
+},
+"difficulty": "Medium"
+},
+"0/1 Knapsack": {
+"topics": [
+"Arrays",
+"Dynamic Programming"
+],
+"total_count": 0.7,
+"roles": {
+"General": 0.7
+},
+"difficulty": "Medium"
+},
+"Swap Two Numbers": {
+"topics": [
+"Mathematical",
+"Bit Manipulation"
+],
+"total_count": 4.8,
+"roles": {
+"General": 0.7,
+"Ignite": 2.0,
+"Prime": 0.4,
+"Digital": 1.7
+},
+"difficulty": "Easy"
+},
+"Find Primes": {
+"topics": [
+"Mathematical"
+],
+"total_count": 1.8,
+"roles": {
+"Prime": 1.0,
+"Ninja": 0.2,
+"Digital": 0.2,
+"General": 0.4
+},
+"difficulty": "Easy"
+},
+"Circular Queue Implementation": {
+"topics": [
+"Queue"
+],
+"total_count": 1.0,
+"roles": {
+"Prime": 1.0
+},
+"difficulty": "Medium"
+},
+"AVL Tree Balancing": {
+"topics": [
+"Trees"
+],
+"total_count": 1.0,
+"roles": {
+"Prime": 1.0
+},
+"difficulty": "Hard"
+},
+"Tree Traversals": {
+"topics": [
+"Trees",
+"Recursion"
+],
+"total_count": 2.0,
+"roles": {
+"Prime": 1.0,
+"Digital": 1.0
+},
+"difficulty": "Easy"
+},
+"Average of Array Elements": {
+"topics": [
+"Arrays"
+],
+"total_count": 0.4,
+"roles": {
+"Prime": 0.4
+},
+"difficulty": "Easy"
+},
+"Sum of Cubes": {
+"topics": [
+"Mathematical",
+"Recursion"
+],
+"total_count": 0.4,
+"roles": {
+"Prime": 0.4
+},
+"difficulty": "Easy"
+},
+"List Processing (Total/Average/Max)": {
+"topics": [
+"Arrays",
+"Searching"
+],
+"total_count": 0.4,
+"roles": {
+"Prime": 0.4
+},
+"difficulty": "Easy"
+},
+"Sort Comparison": {
+"topics": [
+"Sorting"
+],
+"total_count": 0.7,
+"roles": {
+"Prime": 0.7
+},
+"difficulty": "Medium"
+},
+"Capture The Flag (CTF) Challenges": {
+"topics": [
+"Searching",
+"Strings",
+"Mathematical",
+"Bit Manipulation"
+],
+"total_count": 1.0,
+"roles": {
+"Prime": 1.0
+},
+"difficulty": "Medium"
+},
+"Unique Paths in Grid": {
+"topics": [
+"Dynamic Programming",
+"Mathematical"
+],
+"total_count": 1.2,
+"roles": {
+"General": 1.2
+},
+"difficulty": "Medium"
+},
+"Quick Sort Optimization": {
+"topics": [
+"Sorting",
+"Arrays"
+],
+"total_count": 1.4,
+"roles": {
+"General": 1.0,
+"Digital": 0.4
+},
+"difficulty": "Medium"
+},
+"Reverse String": {
+"topics": [
+"Strings"
+],
+"total_count": 3.4,
+"roles": {
+"Prime": 1.0,
+"General": 1.2,
+"Associate Applications Developer": 0.2,
+"Digital": 1.0
+},
+"difficulty": "Easy"
+},
+"Zigzag ": {
+"topics": [
+"Strings"
+],
+"total_count": 1.0,
+"roles": {
+"Prime": 1.0
+},
+"difficulty": "Medium"
+},
+"Maximum Subarray Sum": {
+"topics": [
+"Arrays",
+"Dynamic Programming"
+],
+"total_count": 1.4,
+"roles": {
+"Digital": 1.0,
+"General": 0.4
+},
+"difficulty": "Medium"
+},
+"Rat in a Maze": {
+"topics": [
+"Backtracking",
+"Recursion"
+],
+"total_count": 1.0,
+"roles": {
+"Digital": 1.0
+},
+"difficulty": "Medium"
+},
+"Hashing implementation": {
+"topics": [
+"Hashing"
+],
+"total_count": 1.0,
+"roles": {
+"Digital": 1.0
+},
+"difficulty": "Medium"
+},
+"Find Second Most Frequent Element": {
+"topics": [
+"Arrays",
+"Hashing"
+],
+"total_count": 1.0,
+"roles": {
+"Ninja": 1.0
+},
+"difficulty": "Medium"
+},
+"Matrix Multiplication": {
+"topics": [
+"Arrays",
+"Mathematical"
+],
+"total_count": 1.0,
+"roles": {
+"General": 1.0
+},
+"difficulty": "Easy"
+},
+"Find nth Prime Number": {
+"topics": [
+"Mathematical"
+],
+"total_count": 1.0,
+"roles": {
+"General": 1.0
+},
+"difficulty": "Medium"
+},
+"Subarray Sum": {
+"topics": [
+"Arrays",
+"Sliding Window"
+],
+"total_count": 1.1,
+"roles": {
+"Ninja": 0.7,
+"General": 0.4
+},
+"difficulty": "Medium"
+},
+"Palindrome Check": {
+"topics": [
+"Strings",
+"Mathematical"
+],
+"total_count": 2.0,
+"roles": {
+"Prime": 0.2,
+"Digital": 1.2,
+"Ninja": 0.4,
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Array Indexing Problem": {
+"topics": [
+"Arrays"
+],
+"total_count": 0.4,
+"roles": {
+"Ninja": 0.4
+},
+"difficulty": "Easy"
+},
+"Sum of Digits": {
+"topics": [
+"Mathematical"
+],
+"total_count": 0.7,
+"roles": {
+"Ninja": 0.2,
+"General": 0.5
+},
+"difficulty": "Easy"
+},
+"Greatest Common Divisor": {
+"topics": [
+"Mathematical"
+],
+"total_count": 0.9,
+"roles": {
+"General": 0.9
+},
+"difficulty": "Easy"
+},
+"Move Zeroes": {
+"topics": [
+"Arrays"
+],
+"total_count": 0.6,
+"roles": {
+"General": 0.6
+},
+"difficulty": "Easy"
+},
+"Bit Manipulation Problem": {
+"topics": [
+"Bit Manipulation"
+],
+"total_count": 0.4,
+"roles": {
+"General": 0.4
+},
+"difficulty": "Medium"
+},
+"Counting Elements": {
+"topics": [
+"Arrays"
+],
+"total_count": 0.4,
+"roles": {
+"General": 0.4
+},
+"difficulty": "Easy"
+},
+"Maximum Substring": {
+"topics": [
+"Strings"
+],
+"total_count": 0.4,
+"roles": {
+"General": 0.4
+},
+"difficulty": "Medium"
+},
+"Permutations": {
+"topics": [
+"Mathematical",
+"Backtracking"
+],
+"total_count": 0.4,
+"roles": {
+"General": 0.4
+},
+"difficulty": "Medium"
+},
+"Armstrong Number": {
+"topics": [
+"Mathematical"
+],
+"total_count": 1.4,
+"roles": {
+"General": 0.4,
+"Digital": 1.0
+},
+"difficulty": "Easy"
+},
+"Missing Number in Array": {
+"topics": [
+"Arrays",
+"Searching"
+],
+"total_count": 0.9,
+"roles": {
+"General": 0.9
+},
+"difficulty": "Easy"
+},
+"Binary Search": {
+"topics": [
+"Searching",
+"Arrays"
+],
+"total_count": 0.7,
+"roles": {
+"General": 0.7
+},
+"difficulty": "Easy"
+},
+"Linked List End Insertion": {
+"topics": [
+"Linked List"
+],
+"total_count": 0.5,
+"roles": {
+"General": 0.5
+},
+"difficulty": "Easy"
+},
+"Reverse an Array": {
+"topics": [
+"Arrays",
+"Two Pointers"
+],
+"total_count": 0.5,
+"roles": {
+"General": 0.5
+},
+"difficulty": "Easy"
+},
+"Majority Element": {
+"topics": [
+"Arrays",
+"Hashing"
+],
+"total_count": 0.7,
+"roles": {
+"General": 0.7
+},
+"difficulty": "Easy"
+},
+"Stock Buy and Sell": {
+"topics": [
+"Arrays",
+"Greedy Algorithms"
+],
+"total_count": 0.7,
+"roles": {
+"General": 0.7
+},
+"difficulty": "Easy"
+},
+"Greedy Problem": {
+"topics": [
+"Greedy Algorithms"
+],
+"total_count": 0.5,
+"roles": {
+"General": 0.5
+},
+"difficulty": "Medium"
+},
+"Extract Number from String": {
+"topics": [
+"Strings",
+"Mathematical"
+],
+"total_count": 0.5,
+"roles": {
+"General": 0.5
+},
+"difficulty": "Easy"
+},
+"Set Matrix Zeros": {
+"topics": [
+"Arrays"
+],
+"total_count": 0.7,
+"roles": {
+"General": 0.7
+},
+"difficulty": "Medium"
+},
+"Max Consecutive Bit": {
+"topics": [
+"Bit Manipulation"
+],
+"total_count": 0.5,
+"roles": {
+"General": 0.5
+},
+"difficulty": "Medium"
+},
+"Min Add to Parentheses Valid": {
+"topics": [
+"Stack",
+"Strings"
+],
+"total_count": 0.5,
+"roles": {
+"General": 0.5
+},
+"difficulty": "Medium"
+},
+"Maximum Volume of a Rectangular Box": {
+"topics": [
+"Mathematical"
+],
+"total_count": 0.5,
+"roles": {
+"General": 0.5
+},
+"difficulty": "Easy"
+},
+"Factorial": {
+"topics": [
+"Mathematical",
+"Recursion"
+],
+"total_count": 1.7,
+"roles": {
+"Digital": 1.0,
+"Ninja": 0.7
+},
+"difficulty": "Easy"
+},
+"Reverse Linked List": {
+"topics": [
+"Linked List"
+],
+"total_count": 0.4,
+"roles": {
+"Ninja": 0.2,
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Character Frequency Count": {
+"topics": [
+"Strings",
+"Hashing"
+],
+"total_count": 1.0,
+"roles": {
+"Digital": 1.0
+},
+"difficulty": "Easy"
+},
+"Sum of Two Integers without Operators": {
+"topics": [
+"Bit Manipulation",
+"Mathematical"
+],
+"total_count": 1.0,
+"roles": {
+"Digital": 1.0
+},
+"difficulty": "Medium"
+},
+"Remove characters from first string present in second": {
+"topics": [
+"Strings",
+"Hashing"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Find Duplicate Number": {
+"topics": [
+"Arrays",
+"Two Pointers"
+],
+"total_count": 1.0,
+"roles": {
+"Prime": 1.0
+},
+"difficulty": "Medium"
+},
+"Two Sum (with Indices)": {
+"topics": [
+"Arrays",
+"Searching"
+],
+"total_count": 1.2,
+"roles": {
+"Prime": 1.0,
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Shortest Path in Graph": {
+"topics": [
+"Graphs",
+"Searching",
+"Greedy Algorithms"
+],
+"total_count": 1.0,
+"roles": {
+"Digital": 1.0
+},
+"difficulty": "Medium"
+},
+"Square Root Calculation": {
+"topics": [
+"Mathematical"
+],
+"total_count": 1.0,
+"roles": {
+"Digital": 1.0
+},
+"difficulty": "Easy"
+},
+"Count Substrings Starting with Consonant": {
+"topics": [
+"Strings"
+],
+"total_count": 1.0,
+"roles": {
+"Prime": 1.0
+},
+"difficulty": "Medium"
+},
+"Remove Duplicates from ArrayList": {
+"topics": [
+"Hashing"
+],
+"total_count": 1.0,
+"roles": {
+"Digital": 1.0
+},
+"difficulty": "Easy"
+},
+"Longest Common Prefix": {
+"topics": [
+"Strings",
+"Searching"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Valid Parentheses": {
+"topics": [
+"Stack",
+"Strings"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Rotate Array": {
+"topics": [
+"Arrays"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Count the Digits That Divide a Number": {
+"topics": [
+"Mathematical"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Jump Game": {
+"topics": [
+"Arrays",
+"Dynamic Programming",
+"Greedy Algorithms"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Maximum Ascending Subarray Sum": {
+"topics": [
+"Arrays"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Reverse Integer": {
+"topics": [
+"Mathematical"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Merge Sorted Array": {
+"topics": [
+"Arrays",
+"Two Pointers"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Roman to Integer": {
+"topics": [
+"Strings",
+"Mathematical",
+"Hashing"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Remove Letter To Equalize Frequency": {
+"topics": [
+"Strings",
+"Hashing"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Minimum Cuts to Divide a Circle": {
+"topics": [
+"Mathematical"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Single Number": {
+"topics": [
+"Arrays",
+"Bit Manipulation"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Valid Anagram": {
+"topics": [
+"Strings",
+"Hashing"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Minimum Operations to Exceed Threshold Value I": {
+"topics": [
+"Arrays",
+"Searching"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Minimum Operations to Exceed Threshold Value II": {
+"topics": [
+"Arrays",
+"Heaps",
+"Greedy Algorithms"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Palindrome Partitioning IV": {
+"topics": [
+"Strings",
+"Dynamic Programming"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Hard"
+},
+"3Sum": {
+"topics": [
+"Arrays",
+"Two Pointers",
+"Sorting"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Bitwise ORs of Subarrays": {
+"topics": [
+"Arrays",
+"Bit Manipulation",
+"Dynamic Programming"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Climbing Stairs": {
+"topics": [
+"Dynamic Programming",
+"Mathematical"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Find the Index of the First Occurrence in a String": {
+"topics": [
+"Strings",
+"Searching"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Remove Duplicates from Sorted Array": {
+"topics": [
+"Arrays",
+"Two Pointers"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Container With Most Water": {
+"topics": [
+"Arrays",
+"Two Pointers"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Plus One": {
+"topics": [
+"Arrays",
+"Mathematical"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Pow(x, n)": {
+"topics": [
+"Mathematical",
+"Recursion"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Length of Last Word": {
+"topics": [
+"Strings"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Sort Colors": {
+"topics": [
+"Arrays",
+"Sorting",
+"Two Pointers"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Sliding Window Maximum": {
+"topics": [
+"Arrays",
+"Sliding Window",
+"Queue"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Hard"
+},
+"Contains Duplicate": {
+"topics": [
+"Arrays",
+"Hashing"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Happy Number": {
+"topics": [
+"Mathematical",
+"Hashing"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Reverse Words in a String": {
+"topics": [
+"Strings",
+"Two Pointers"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Trapping Rain Water": {
+"topics": [
+"Arrays",
+"Two Pointers",
+"Dynamic Programming"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Hard"
+},
+"Spiral Matrix": {
+"topics": [
+"Arrays"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Best Time to Buy and Sell Stock II": {
+"topics": [
+"Arrays",
+"Greedy Algorithms"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Add Two Numbers": {
+"topics": [
+"Linked List",
+"Mathematical"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Sqrt(x)": {
+"topics": [
+"Mathematical",
+"Searching"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Max Consecutive Ones III": {
+"topics": [
+"Arrays",
+"Sliding Window"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Check if Array Is Sorted and Rotated": {
+"topics": [
+"Arrays"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Longest Substring Without Repeating Characters": {
+"topics": [
+"Strings",
+"Sliding Window",
+"Hashing"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Toeplitz Matrix": {
+"topics": [
+"Arrays"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Merge Two Sorted Lists": {
+"topics": [
+"Linked List",
+"Recursion"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Single Element in a Sorted Array": {
+"topics": [
+"Arrays",
+"Searching"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Fizz Buzz": {
+"topics": [
+"Mathematical",
+"Strings"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"N-th Tribonacci Number": {
+"topics": [
+"Dynamic Programming",
+"Recursion",
+"Mathematical"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Add Binary": {
+"topics": [
+"Mathematical",
+"Bit Manipulation",
+"Strings"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"K-diff Pairs in an Array": {
+"topics": [
+"Arrays",
+"Two Pointers",
+"Hashing"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"4Sum": {
+"topics": [
+"Arrays",
+"Two Pointers",
+"Sorting"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Generate Parentheses": {
+"topics": [
+"Strings",
+"Backtracking",
+"Recursion"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Rotate String": {
+"topics": [
+"Strings"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Remove Duplicates from Sorted Array II": {
+"topics": [
+"Arrays",
+"Two Pointers"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Edit Distance": {
+"topics": [
+"Dynamic Programming",
+"Strings"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Hard"
+},
+"Largest Rectangle in Histogram": {
+"topics": [
+"Stack",
+"Arrays"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Hard"
+},
+"Find First and Last Position of Element in Sorted Array": {
+"topics": [
+"Arrays",
+"Searching"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Same Tree": {
+"topics": [
+"Trees",
+"Recursion"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Pascal's Triangle": {
+"topics": [
+"Arrays",
+"Dynamic Programming"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Longest Consecutive Sequence": {
+"topics": [
+"Arrays",
+"Hashing"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Maximum Product Subarray": {
+"topics": [
+"Arrays",
+"Dynamic Programming"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Sort Array by Increasing Frequency": {
+"topics": [
+"Arrays",
+"Sorting",
+"Hashing"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Largest Number": {
+"topics": [
+"Strings",
+"Sorting"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Sort Characters By Frequency": {
+"topics": [
+"Strings",
+"Sorting",
+"Hashing"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Next Permutation": {
+"topics": [
+"Arrays",
+"Two Pointers"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Power of Two": {
+"topics": [
+"Mathematical",
+"Bit Manipulation"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Subsets": {
+"topics": [
+"Arrays",
+"Backtracking",
+"Bit Manipulation"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"How Many Numbers Are Smaller Than the Current Number": {
+"topics": [
+"Arrays",
+"Hashing"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Path with Maximum Probability": {
+"topics": [
+"Graphs",
+"Searching",
+"Greedy Algorithms"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Combination Sum": {
+"topics": [
+"Arrays",
+"Backtracking",
+"Recursion"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Sum of Unique Elements": {
+"topics": [
+"Arrays",
+"Hashing"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Search a 2D Matrix II": {
+"topics": [
+"Arrays",
+"Searching",
+"Divide and Conquer"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Word Search": {
+"topics": [
+"Arrays",
+"Backtracking",
+"Recursion"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Peak Index in a Mountain Array": {
+"topics": [
+"Arrays",
+"Searching"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Number of Employees Who Met the Target": {
+"topics": [
+"Arrays"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Coin Change": {
+"topics": [
+"Arrays",
+"Dynamic Programming"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Partition List": {
+"topics": [
+"Linked List",
+"Two Pointers"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"3Sum Closest": {
+"topics": [
+"Arrays",
+"Two Pointers",
+"Sorting"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"Count Primes": {
+"topics": [
+"Mathematical"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+},
+"First Unique Character in a String": {
+"topics": [
+"Strings",
+"Hashing"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Intersection of Two Arrays": {
+"topics": [
+"Arrays",
+"Hashing",
+"Two Pointers"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Easy"
+},
+"Product of Array Except Self": {
+"topics": [
+"Arrays",
+"Mathematical"
+],
+"total_count": 0.2,
+"roles": {
+"General": 0.2
+},
+"difficulty": "Medium"
+}
+},
+"theme_distribution": {
+"Arrays": 29.8,
+"Mathematical": 33.3,
+"Sliding Window": 1.9,
+"Dynamic Programming": 16.0,
+"Strings": 18.9,
+"Recursion": 13.0,
+"Trees": 7.0,
+"Linked List": 3.1,
+"Two Pointers": 7.3,
+"Searching": 10.9,
+"Sorting": 5.0,
+"Graphs": 5.4,
+"Divide and Conquer": 0.6,
+"Backtracking": 2.8,
+"Stack": 1.3,
+"Bit Manipulation": 7.3,
+"Queue": 1.2,
+"Hashing": 9.1,
+"Greedy Algorithms": 3.2,
+"Heaps": 0.2
+},
+"dominant_themes": [
+"Mathematical",
+"Arrays",
+"Strings",
+"Dynamic Programming"
+],
+"secondary_themes": [
+"Recursion",
+"Searching",
+"Hashing",
+"Trees",
+"Bit Manipulation",
+"Two Pointers",
+"Graphs"
+],
+"rare_themes": [
+"Sorting",
+"Greedy Algorithms",
+"Linked List",
+"Backtracking",
+"Sliding Window",
+"Stack",
+"Queue",
+"Divide and Conquer",
+"Heaps"
+],
+"confidence_level": "High"
+}

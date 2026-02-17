@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+
+{% block title %}{{ company_name }} {{ selected_topic_name }} - Prep Hub{% endblock %}
+
+{% block content %}
+<div class="max-w-screen-xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-4xl mx-auto">
+        <div class="bg-white dark:bg-zinc-900 rounded-lg shadow border border-gray-200 dark:border-zinc-800 p-6 sm:p-8">
+            <p class="text-xs uppercase tracking-wide text-primary-600 font-semibold">Prep Hub</p>
+            <h1 class="mt-2 text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">{{ company_name }} - {{ selected_topic_name }}</h1>
+            <p class="mt-3 text-sm sm:text-base text-gray-600 dark:text-gray-400">
+                This topic block is coming soon.
+            </p>
+            <p class="mt-2 text-sm text-gray-500 dark:text-gray-500">
+                DSA Questions is available right now. Other topic content will be added in upcoming updates.
+            </p>
+            <a href="/prep-hub"
+                class="mt-5 inline-flex items-center rounded-md border border-gray-300 dark:border-zinc-700 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">
+                Back to Prep Hub
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

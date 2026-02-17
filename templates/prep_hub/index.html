@@ -1,0 +1,236 @@
+{% extends "base.html" %}
+
+{% block title %}Prep Hub - Interfyx{% endblock %}
+
+{% block content %}
+<div class="max-w-screen-xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+    <div class="max-w-4xl mx-auto">
+        <div class="mb-6">
+            <h1 class="text-2xl sm:text-3xl font-bold text-gray-900 dark:text-gray-100">Prep Hub</h1>
+            <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Choose a company to browse question categories.</p>
+        </div>
+
+        <div class="bg-white dark:bg-zinc-900 rounded-lg shadow border border-gray-200 dark:border-zinc-800 p-4 sm:p-6">
+            <label for="company-search" class="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Search
+                Companies</label>
+            <div class="relative">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                    <svg class="h-5 w-5 text-gray-400" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                    </svg>
+                </div>
+                <input id="company-search" type="text"
+                    class="h-11 w-full rounded-md border-gray-300 dark:border-zinc-700 dark:bg-zinc-800 dark:text-gray-100 pl-10 focus:ring-primary-500 focus:border-primary-500"
+                    placeholder="Search companies...">
+            </div>
+
+            <div class="mt-5">
+                <h2 class="text-sm font-medium text-gray-700 dark:text-gray-300 mb-3">Companies</h2>
+                <div id="company-list" class="space-y-3"></div>
+                <p id="company-empty" class="hidden text-sm text-gray-500 dark:text-gray-400">No companies found.</p>
+                <button id="company-load-more" type="button"
+                    class="hidden mt-4 rounded-md border border-gray-300 dark:border-zinc-700 px-4 py-2 text-sm font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">
+                    Load More
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="company-modal" class="hidden fixed inset-0 z-[60]" role="dialog" aria-modal="true">
+    <div id="company-modal-overlay" class="absolute inset-0 bg-gray-500 bg-opacity-75 dark:bg-black dark:bg-opacity-50"></div>
+    <div class="relative z-10 flex min-h-full items-end sm:items-center justify-center p-4">
+        <div
+            class="w-full max-w-xl p-5 text-left transition-all transform bg-white dark:bg-zinc-900 shadow-xl rounded-lg border border-gray-200 dark:border-zinc-700">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h3 id="modal-company-title" class="text-lg font-semibold text-gray-900 dark:text-gray-100"></h3>
+                    <p class="text-sm text-gray-500 dark:text-gray-400 mt-1">Select a topic block.</p>
+                </div>
+                <button id="close-company-modal" type="button"
+                    class="p-2 rounded-md text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-zinc-800"
+                    aria-label="Close modal">
+                    <svg class="h-5 w-5" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"
+                        stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <div id="topic-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-5"></div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const searchInput = document.getElementById('company-search');
+        const companyList = document.getElementById('company-list');
+        const emptyState = document.getElementById('company-empty');
+        const loadMoreBtn = document.getElementById('company-load-more');
+        const modal = document.getElementById('company-modal');
+        const modalOverlay = document.getElementById('company-modal-overlay');
+        const closeModalBtn = document.getElementById('close-company-modal');
+        const modalCompanyTitle = document.getElementById('modal-company-title');
+        const topicGrid = document.getElementById('topic-grid');
+
+        const COMPANY_PAGE_LIMIT = 20;
+        const COMPANIES_API = '/api/prep-hub/companies';
+
+        let companyOffset = 0;
+        let hasMoreCompanies = false;
+        let currentSearch = '';
+        let isLoadingCompanies = false;
+        let selectedCompany = null;
+
+        const debounce = (fn, waitMs) => {
+            let timer = null;
+            return (...args) => {
+                if (timer) {
+                    window.clearTimeout(timer);
+                }
+                timer = window.setTimeout(() => fn(...args), waitMs);
+            };
+        };
+
+        const toggleLoadMore = () => {
+            if (!loadMoreBtn) return;
+            loadMoreBtn.classList.toggle('hidden', !hasMoreCompanies);
+            loadMoreBtn.disabled = isLoadingCompanies;
+            loadMoreBtn.textContent = isLoadingCompanies ? 'Loading...' : 'Load More';
+        };
+
+        const appendCompanies = (items) => {
+            items.forEach((company) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'w-full rounded-md border border-gray-200 dark:border-zinc-700 bg-gray-50 dark:bg-zinc-800 hover:bg-gray-100 dark:hover:bg-zinc-700 px-4 py-3 text-left transition-colors';
+                button.innerHTML = `
+                    <span class="block text-sm font-semibold text-gray-900 dark:text-gray-100">${company.name}</span>
+                    <span class="block text-xs text-gray-500 dark:text-gray-400 mt-1">Open topic blocks</span>
+                `;
+                button.addEventListener('click', () => openCompanyModal(company));
+                companyList.appendChild(button);
+            });
+        };
+
+        const fetchCompanies = async ({ reset = false } = {}) => {
+            if (isLoadingCompanies) return;
+            isLoadingCompanies = true;
+            toggleLoadMore();
+
+            if (reset) {
+                companyOffset = 0;
+                hasMoreCompanies = false;
+                companyList.innerHTML = '';
+            }
+
+            const params = new URLSearchParams({
+                search: currentSearch,
+                offset: String(companyOffset),
+                limit: String(COMPANY_PAGE_LIMIT),
+            });
+
+            try {
+                const response = await fetch(`${COMPANIES_API}?${params.toString()}`, {
+                    credentials: 'same-origin',
+                });
+                if (!response.ok) {
+                    throw new Error('Failed to fetch companies');
+                }
+                const payload = await response.json();
+                const items = Array.isArray(payload.items) ? payload.items : [];
+                appendCompanies(items);
+                companyOffset += items.length;
+                hasMoreCompanies = Boolean(payload.has_more);
+                emptyState.textContent = 'No companies found.';
+                emptyState.classList.toggle('hidden', companyList.children.length > 0);
+            } catch (error) {
+                if (companyList.children.length === 0) {
+                    emptyState.textContent = 'Unable to load companies right now.';
+                    emptyState.classList.remove('hidden');
+                }
+                hasMoreCompanies = false;
+            } finally {
+                isLoadingCompanies = false;
+                toggleLoadMore();
+            }
+        };
+
+        const renderTopics = (topics, company) => {
+            topicGrid.innerHTML = '';
+            topics.forEach((topic) => {
+                const link = document.createElement('a');
+                link.href = `/prep-hub/${company.slug}/${topic.slug}`;
+                link.className = 'rounded-md border border-gray-200 dark:border-zinc-700 px-4 py-3 bg-white dark:bg-zinc-800 hover:border-primary-300 dark:hover:border-primary-400 hover:bg-primary-50 dark:hover:bg-primary-900/20 transition-colors';
+                link.innerHTML = `<span class="text-sm font-medium text-gray-900 dark:text-gray-100">${topic.name}</span>`;
+                topicGrid.appendChild(link);
+            });
+        };
+
+        const openCompanyModal = async (company) => {
+            selectedCompany = company;
+            modalCompanyTitle.textContent = `${company.name} Topics`;
+            topicGrid.innerHTML = '<p class="text-sm text-gray-500 dark:text-gray-400">Loading topics...</p>';
+            modal.classList.remove('hidden');
+            document.body.classList.add('overflow-hidden');
+
+            try {
+                const response = await fetch(`/api/prep-hub/companies/${company.slug}/topics`, {
+                    credentials: 'same-origin',
+                });
+                if (!response.ok) {
+                    throw new Error('Failed to fetch topics');
+                }
+                const payload = await response.json();
+                const topics = Array.isArray(payload.items) ? payload.items : [];
+                if (topics.length === 0) {
+                    topicGrid.innerHTML = '<p class="text-sm text-gray-500 dark:text-gray-400">No topics available.</p>';
+                    return;
+                }
+                renderTopics(topics, company);
+            } catch (error) {
+                topicGrid.innerHTML = '<p class="text-sm text-red-600 dark:text-red-400">Unable to load topics right now.</p>';
+            }
+        };
+
+        const closeCompanyModal = () => {
+            modal.classList.add('hidden');
+            selectedCompany = null;
+            document.body.classList.remove('overflow-hidden');
+        };
+
+        if (searchInput) {
+            const handleSearch = debounce((value) => {
+                currentSearch = value.trim();
+                fetchCompanies({ reset: true });
+            }, 250);
+            searchInput.addEventListener('input', (event) => handleSearch(event.target.value));
+        }
+
+        if (closeModalBtn) {
+            closeModalBtn.addEventListener('click', closeCompanyModal);
+        }
+
+        if (modalOverlay) {
+            modalOverlay.addEventListener('click', closeCompanyModal);
+        }
+
+        document.addEventListener('keydown', (event) => {
+            if (event.key === 'Escape' && !modal.classList.contains('hidden')) {
+                closeCompanyModal();
+            }
+        });
+
+        if (loadMoreBtn) {
+            loadMoreBtn.addEventListener('click', () => fetchCompanies({ reset: false }));
+        }
+
+        fetchCompanies({ reset: true });
+    });
+</script>
+{% endblock %}

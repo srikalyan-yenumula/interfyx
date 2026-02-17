@@ -5,7 +5,7 @@ from time import perf_counter
 from uuid import uuid4
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, Request, status
+from fastapi import FastAPI, HTTPException, Request, status
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -15,11 +15,20 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
 from app.database import engine, check_db_state
-from app.routers import auth, experiences, comments, profiles, chat, admin, notifications, colleges, realtime
+from app.routers import auth, experiences, comments, profiles, chat, admin, notifications, colleges, realtime, prep_hub
 from app.config import get_settings
 from app.core.exceptions import StartupError
 from app.core.logging import configure_logging
 from app.core.observability import configure_observability
+from app.services.prep_hub_service import (
+    DEFAULT_THEME_LIMIT,
+    DEFAULT_THEME_PROBLEM_LIMIT,
+    get_company_topic_context,
+    get_dsa_overview,
+    get_filter_metadata,
+    get_theme_page,
+    parse_csv_param,
+)
 
 # 1. Configure Logging immediately
 configure_logging()
@@ -112,6 +121,7 @@ app.include_router(admin.router)
 app.include_router(notifications.router)
 app.include_router(colleges.router)
 app.include_router(realtime.router)
+app.include_router(prep_hub.router)
 
 # Request logging + security headers
 @app.middleware("http")
@@ -216,6 +226,94 @@ async def onboarding_page(request: Request):
 @app.get("/feed")
 async def feed_page(request: Request):
     return templates.TemplateResponse("experiences/feed.html", {"request": request})
+
+
+@app.get("/prep-hub")
+async def prep_hub_page(request: Request):
+    return templates.TemplateResponse("prep_hub/index.html", {"request": request})
+
+
+@app.get("/prep-hub/{company_slug}/{topic_slug}")
+async def prep_hub_topic_page(request: Request, company_slug: str, topic_slug: str):
+    company_name, topic_name, dataset = get_company_topic_context(company_slug, topic_slug)
+    if not company_name:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Company not found",
+        )
+
+    if not topic_name:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Topic not found",
+        )
+
+    if topic_slug != "dsa-questions":
+        return templates.TemplateResponse(
+            "prep_hub/topic_coming_soon.html",
+            {
+                "request": request,
+                "company_name": company_name,
+                "selected_topic_name": topic_name,
+            },
+        )
+
+    if not dataset:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Topic data not found",
+        )
+
+    category = request.query_params.get("category", "all")
+    selected_themes = parse_csv_param(request.query_params.get("themes"))
+    selected_roles = parse_csv_param(request.query_params.get("roles"))
+    selected_difficulty = request.query_params.get("difficulty", "all")
+    try:
+        page = int(request.query_params.get("page", "1"))
+    except (TypeError, ValueError):
+        page = 1
+    page = max(1, page)
+    theme_offset = (page - 1) * DEFAULT_THEME_LIMIT
+
+    dsa_overview = get_dsa_overview(company_slug, topic_slug) or {}
+    filter_metadata = get_filter_metadata(company_slug, topic_slug) or {
+        "categories": [],
+        "themes": [],
+        "roles": [],
+        "difficulties": [],
+    }
+    initial_theme_page = get_theme_page(
+        company_slug=company_slug,
+        topic_slug=topic_slug,
+        category=category,
+        themes=selected_themes,
+        roles=selected_roles,
+        difficulty=selected_difficulty,
+        offset=theme_offset,
+        limit=DEFAULT_THEME_LIMIT,
+        problem_limit=DEFAULT_THEME_PROBLEM_LIMIT,
+    )
+    if initial_theme_page is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Topic data not found",
+        )
+
+    return templates.TemplateResponse(
+        "prep_hub/topic_placeholder.html",
+        {
+            "request": request,
+            "company_name": company_name,
+            "selected_topic_name": topic_name,
+            "company_slug": company_slug,
+            "topic_slug": topic_slug,
+            "dsa_overview": dsa_overview,
+            "filter_metadata": filter_metadata,
+            "initial_theme_page": initial_theme_page,
+            "theme_page_size": DEFAULT_THEME_LIMIT,
+            "problem_page_size": DEFAULT_THEME_PROBLEM_LIMIT,
+        },
+    )
 
 
 @app.get("/experience/new")
