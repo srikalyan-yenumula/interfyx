@@ -9,7 +9,7 @@ from app.utils.security import create_access_token
 
 def test_me_requires_auth(client: TestClient):
     response = client.get("/api/auth/me")
-    assert response.status_code in (401, 403)
+    assert response.status_code == 401
 
 
 def test_me_returns_current_user(client: TestClient, db_session):

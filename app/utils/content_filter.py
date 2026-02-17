@@ -20,9 +20,11 @@ KEYBOARD_MASH_PATTERNS = [
 SENSITIVE_DISCLOSURE_PATTERNS = [
     r"\bconfidential\b",
     r"\bnda\b",
-    r"\bnon[-\s]?disclosure\b",
-    r"\bdo\s+not\s+share\b",
-    r"\bexact\s+question(?:s)?\b",
+    r"\bnon[\s\-]*disclosure\b",
+    r"\bdo[\s\-]*not[\s\-]*share\b",
+    r"\bdon['’]?t[\s\-]*share\b",
+    # Capture variants like "exact interview questions", "actual coding questions", etc.
+    r"\b(?:exact|actual|real|verbatim|leaked?)\b(?:\s+\w+){0,4}\s+\bquestion(?:s)?\b",
 ]
 
 # Minimum content length to apply nonsense detection (short content is allowed)
@@ -39,11 +41,12 @@ def check_content_safety(content: str) -> Tuple[bool, List[str]]:
     matched_reasons = []
     
     content_lower = content.lower()
+    normalized_content = re.sub(r"[^a-z0-9]+", " ", content_lower).strip()
 
     # 0. Check for sensitive/confidential interview-disclosure terms first.
     # This applies even to short text snippets.
     for pattern in SENSITIVE_DISCLOSURE_PATTERNS:
-        if re.search(pattern, content_lower):
+        if re.search(pattern, content_lower) or re.search(pattern, normalized_content):
             matched_reasons.append("Contains sensitive/confidential interview disclosure terms")
             break
 

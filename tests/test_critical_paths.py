@@ -5,11 +5,12 @@ import pytest
 from app.models.user import User
 from app.models.experience import InterviewExperience, Upvote, PlacementType, DifficultyLevel, InterviewResult, RoundType
 from app.utils.security import create_access_token
+from app.utils.content_filter import check_content_safety
 
 def test_auth_domain_restriction(client: TestClient):
     """Auth protection sanity check for Google-auth flow."""
     response = client.get("/api/auth/me")
-    assert response.status_code in (401, 403)
+    assert response.status_code == 401
 
 def test_admin_suspension_blocks_login(client: TestClient, db_session: Session):
     """Suspended users must be blocked from authenticated API usage."""
@@ -136,3 +137,19 @@ def test_content_auto_flagging(client: TestClient, db_session: Session):
     response = client.post("/api/experiences", json=data, headers=headers)
     assert response.status_code == 201
     assert response.json()["is_flagged"] == True
+
+
+@pytest.mark.parametrize(
+    "content",
+    [
+        "Sharing exact interview questions from round 1.",
+        "I can post actual coding questions asked in the OA.",
+        "Do-not-share this, it's confidential.",
+        "This is a leaked question list.",
+    ],
+)
+def test_sensitive_keyword_variants_are_flagged(content: str):
+    """Sensitive disclosure keyword variants should trigger auto-flagging."""
+    is_flagged, reasons = check_content_safety(content)
+    assert is_flagged is True
+    assert any("sensitive/confidential" in reason for reason in reasons)
