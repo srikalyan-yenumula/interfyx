@@ -10,7 +10,8 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.middleware.cors import CORSMiddleware
-from jose import JWTError, jwt
+from authlib.jose import jwt
+from authlib.jose.errors import JoseError
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from uvicorn.middleware.proxy_headers import ProxyHeadersMiddleware
 
@@ -134,10 +135,14 @@ async def request_context_and_security_headers(request: Request, call_next):
         if not token:
             return None
         try:
-            payload = jwt.decode(token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm])
+            claims = jwt.decode(token, settings.jwt_secret_key)
+            if claims.header.get("alg") != settings.jwt_algorithm:
+                return None
+            claims.validate()
+            payload = dict(claims)
             sub = payload.get("sub")
             return str(sub) if sub else None
-        except JWTError:
+        except JoseError:
             return None
 
     request_id = request.headers.get("x-request-id") or str(uuid4())

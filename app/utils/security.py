@@ -2,7 +2,8 @@
 from uuid import UUID
 from datetime import datetime, timedelta, timezone
 from typing import Optional
-from jose import JWTError, jwt
+from authlib.jose import jwt
+from authlib.jose.errors import JoseError
 from fastapi import HTTPException, status, Depends
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
@@ -23,15 +24,21 @@ def create_access_token(data: dict, expires_delta: Optional[timedelta] = None) -
     to_encode = data.copy()
     expire = datetime.now(timezone.utc) + (expires_delta or timedelta(minutes=settings.access_token_expire_minutes))
     to_encode.update({"exp": expire})
-    return jwt.encode(to_encode, settings.jwt_secret_key, algorithm=settings.jwt_algorithm)
+    token = jwt.encode({"alg": settings.jwt_algorithm}, to_encode, settings.jwt_secret_key)
+    if isinstance(token, bytes):
+        return token.decode("utf-8")
+    return token
 
 
 def decode_access_token(token: str) -> dict:
     """Decode and validate JWT token."""
     try:
-        payload = jwt.decode(token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm])
-        return payload
-    except JWTError:
+        claims = jwt.decode(token, settings.jwt_secret_key)
+        if claims.header.get("alg") != settings.jwt_algorithm:
+            raise JoseError("Invalid token algorithm")
+        claims.validate()
+        return dict(claims)
+    except JoseError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid or expired token",
@@ -44,7 +51,11 @@ def get_user_from_token(token: str, db: Session) -> Optional[User]:
     if not token:
         return None
     try:
-        payload = jwt.decode(token, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm])
+        claims = jwt.decode(token, settings.jwt_secret_key)
+        if claims.header.get("alg") != settings.jwt_algorithm:
+            return None
+        claims.validate()
+        payload = dict(claims)
         user_id = payload.get("sub")
         if not user_id:
             return None
@@ -135,7 +146,11 @@ async def get_optional_current_user(
         
     try:
         # We manually verify here to avoid raising 401
-        payload = jwt.decode(credentials.credentials, settings.jwt_secret_key, algorithms=[settings.jwt_algorithm])
+        claims = jwt.decode(credentials.credentials, settings.jwt_secret_key)
+        if claims.header.get("alg") != settings.jwt_algorithm:
+            return None
+        claims.validate()
+        payload = dict(claims)
         user_id = payload.get("sub")
         if not user_id:
             return None
