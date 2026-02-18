@@ -138,7 +138,9 @@ def _resolve_filter_state(
     themes: list[str] | None,
     roles: list[str] | None,
     difficulty: str | None,
-) -> tuple[str, list[str], list[str], str]:
+    frequency: float | None,
+    sort_by_weight: bool | None,
+) -> tuple[str, list[str], list[str], str, float | None, bool]:
     valid_categories = {
         str(item.get("slug")).lower()
         for item in filter_metadata.get("categories", [])
@@ -167,7 +169,30 @@ def _resolve_filter_state(
     if normalized_difficulty != "all" and normalized_difficulty not in valid_difficulties:
         normalized_difficulty = "all"
 
-    return normalized_category, selected_themes, selected_roles, normalized_difficulty
+    normalized_frequency: float | None = None
+    normalized_sort_by_weight = bool(sort_by_weight)
+    try:
+        parsed_frequency = float(frequency) if frequency is not None else None
+    except (TypeError, ValueError):
+        parsed_frequency = None
+    if parsed_frequency is not None and parsed_frequency > 0:
+        normalized_frequency = parsed_frequency
+        normalized_category = "all"
+        selected_themes = []
+
+    if normalized_sort_by_weight:
+        normalized_category = "all"
+        selected_themes = []
+        normalized_frequency = None
+
+    return (
+        normalized_category,
+        selected_themes,
+        selected_roles,
+        normalized_difficulty,
+        normalized_frequency,
+        normalized_sort_by_weight,
+    )
 
 
 def _problem_matches_roles(problem: dict[str, Any], selected_roles: set[str]) -> bool:
@@ -191,6 +216,7 @@ def _build_filtered_theme_items(
     selected_themes: list[str],
     selected_roles: list[str],
     selected_difficulty: str,
+    selected_frequency: float | None,
 ) -> list[dict[str, Any]]:
     selected_theme_set = set(selected_themes)
     selected_role_set = set(selected_roles)
@@ -204,6 +230,9 @@ def _build_filtered_theme_items(
         section_name = str(section.get("section_name") or SECTION_LABELS.get(section_slug, "Themes"))
         for theme in section.get("themes", []):
             theme_name = str(theme.get("theme_name") or "Unknown")
+            theme_frequency = float(theme.get("distribution_count") or 0.0)
+            if selected_frequency is not None and theme_frequency < selected_frequency:
+                continue
             if selected_theme_set and theme_name not in selected_theme_set:
                 continue
 
@@ -230,6 +259,32 @@ def _build_filtered_theme_items(
     return filtered
 
 
+def _build_weight_sorted_question_items(
+    grouped_themes: list[dict[str, Any]],
+    selected_roles: list[str],
+    selected_difficulty: str,
+) -> list[dict[str, Any]]:
+    selected_role_set = set(selected_roles)
+    unique_questions: dict[str, dict[str, Any]] = {}
+
+    for section in grouped_themes:
+        for theme in section.get("themes", []):
+            for problem in theme.get("problems", []):
+                problem_name = str(problem.get("problem_name") or "").strip()
+                if not problem_name or problem_name in unique_questions:
+                    continue
+                if not _problem_matches_roles(problem, selected_role_set):
+                    continue
+                if not _problem_matches_difficulty(problem, selected_difficulty):
+                    continue
+                unique_questions[problem_name] = problem
+
+    return sorted(
+        unique_questions.values(),
+        key=lambda item: (-float(item.get("total_count") or 0.0), str(item.get("problem_name") or "")),
+    )
+
+
 def get_theme_page(
     company_slug: str,
     topic_slug: str,
@@ -238,6 +293,8 @@ def get_theme_page(
     themes: list[str] | None,
     roles: list[str] | None,
     difficulty: str | None,
+    frequency: float | None,
+    sort_by_weight: bool | None,
     offset: int | None,
     limit: int | None,
     problem_limit: int | None,
@@ -251,20 +308,21 @@ def get_theme_page(
         {"categories": [], "themes": [], "roles": [], "difficulties": []},
     )
     grouped_themes = dataset.get("grouped_themes", [])
-    resolved_category, resolved_themes, resolved_roles, resolved_difficulty = _resolve_filter_state(
+    (
+        resolved_category,
+        resolved_themes,
+        resolved_roles,
+        resolved_difficulty,
+        resolved_frequency,
+        resolved_sort_by_weight,
+    ) = _resolve_filter_state(
         filter_metadata=filter_metadata,
         category=category,
         themes=themes,
         roles=roles,
         difficulty=difficulty,
-    )
-
-    filtered_theme_items = _build_filtered_theme_items(
-        grouped_themes=grouped_themes,
-        category=resolved_category,
-        selected_themes=resolved_themes,
-        selected_roles=resolved_roles,
-        selected_difficulty=resolved_difficulty,
+        frequency=frequency,
+        sort_by_weight=sort_by_weight,
     )
 
     safe_offset = _safe_offset(offset)
@@ -279,6 +337,57 @@ def get_theme_page(
         min_value=1,
         max_value=MAX_THEME_PROBLEM_LIMIT,
         default=DEFAULT_THEME_PROBLEM_LIMIT,
+    )
+
+    if resolved_sort_by_weight:
+        weighted_questions = _build_weight_sorted_question_items(
+            grouped_themes=grouped_themes,
+            selected_roles=resolved_roles,
+            selected_difficulty=resolved_difficulty,
+        )
+        question_page = weighted_questions[safe_offset : safe_offset + safe_limit]
+        weight_section = {
+            "section_slug": "weight",
+            "section_name": "All Questions",
+            "themes": [
+                {
+                    "theme_slug": f"weight-question-{safe_offset + index + 1}",
+                    "theme_name": str(problem.get("problem_name") or "Question"),
+                    "section_slug": "weight",
+                    "distribution_count": float(problem.get("total_count") or 0.0),
+                    "distribution_count_display": str(problem.get("total_count_display") or "0"),
+                    "problems": [problem],
+                    "problem_count": 1,
+                    "has_more_problems": False,
+                }
+                for index, problem in enumerate(question_page)
+            ],
+        }
+        sections = [weight_section] if weight_section["themes"] else []
+        return {
+            "sections": sections,
+            "offset": safe_offset,
+            "limit": safe_limit,
+            "total_themes": len(weighted_questions),
+            "has_more": safe_offset + safe_limit < len(weighted_questions),
+            "problem_limit": safe_problem_limit,
+            "applied_filters": {
+                "category": "all",
+                "themes": [],
+                "roles": resolved_roles,
+                "difficulty": resolved_difficulty,
+                "frequency": None,
+                "sort_by_weight": True,
+            },
+        }
+
+    filtered_theme_items = _build_filtered_theme_items(
+        grouped_themes=grouped_themes,
+        category=resolved_category,
+        selected_themes=resolved_themes,
+        selected_roles=resolved_roles,
+        selected_difficulty=resolved_difficulty,
+        selected_frequency=resolved_frequency,
     )
 
     page_items = filtered_theme_items[safe_offset : safe_offset + safe_limit]
@@ -327,6 +436,8 @@ def get_theme_page(
             "themes": resolved_themes,
             "roles": resolved_roles,
             "difficulty": resolved_difficulty,
+            "frequency": resolved_frequency,
+            "sort_by_weight": False,
         },
     }
 

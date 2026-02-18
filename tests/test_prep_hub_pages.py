@@ -10,6 +10,7 @@ def test_prep_hub_tcs_dsa_topic_page_renders_filters_and_initial_payload(client)
     assert "TCS" in response.text
     assert "DSA Questions" in response.text
     assert "Themes" in response.text
+    assert "Show all questions sorted by weight" in response.text
     assert "Difficulty" in response.text
     assert "Load More Themes" in response.text
     assert "initial-theme-page-json" in response.text

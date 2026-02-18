@@ -96,6 +96,43 @@ def test_themes_api_with_filter_params_renders_successfully(client):
     assert all(section["section_slug"] == "dominant" for section in payload["sections"])
 
 
+def test_themes_api_frequency_filter_uses_frequency_only_for_category_and_themes(client):
+    response = client.get(
+        "/api/prep-hub/tcs/dsa-questions/themes?frequency=20&category=dominant&themes=Dynamic%20Programming&limit=20&problem_limit=5"
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["applied_filters"]["frequency"] == 20.0
+    assert payload["applied_filters"]["category"] == "all"
+    assert payload["applied_filters"]["themes"] == []
+    assert sum(len(section["themes"]) for section in payload["sections"]) >= 1
+    for section in payload["sections"]:
+        for theme in section["themes"]:
+            assert float(theme["distribution_count"]) >= 20.0
+
+
+def test_themes_api_sort_by_weight_returns_questions_and_ignores_category_and_themes(client):
+    response = client.get(
+        "/api/prep-hub/tcs/dsa-questions/themes?sort_by_weight=true&category=dominant&themes=Dynamic%20Programming&limit=20"
+    )
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["applied_filters"]["sort_by_weight"] is True
+    assert payload["applied_filters"]["category"] == "all"
+    assert payload["applied_filters"]["themes"] == []
+    assert payload["sections"][0]["section_slug"] == "weight"
+
+    weights = []
+    for section in payload["sections"]:
+        for theme in section["themes"]:
+            problems = theme.get("problems", [])
+            assert len(problems) == 1
+            weights.append(float(problems[0]["total_count"]))
+
+    assert weights
+    assert weights == sorted(weights, reverse=True)
+
+
 def test_themes_api_filters_by_difficulty(client):
     response = client.get("/api/prep-hub/tcs/dsa-questions/themes?difficulty=easy&limit=5&problem_limit=5")
     assert response.status_code == 200

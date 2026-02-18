@@ -104,6 +104,8 @@ class AppliedFilterState(BaseModel):
     themes: List[str]
     roles: List[str]
     difficulty: str = "all"
+    frequency: float | None = None
+    sort_by_weight: bool = False
 
 
 class ThemePageResponse(BaseModel):

@@ -273,6 +273,15 @@ async def prep_hub_topic_page(request: Request, company_slug: str, topic_slug: s
     selected_themes = parse_csv_param(request.query_params.get("themes"))
     selected_roles = parse_csv_param(request.query_params.get("roles"))
     selected_difficulty = request.query_params.get("difficulty", "all")
+    selected_sort_by_weight = str(
+        request.query_params.get("sort_by_weight", "")
+    ).strip().lower() in {"1", "true", "yes", "on"}
+    try:
+        selected_frequency = float(request.query_params.get("frequency", ""))
+    except (TypeError, ValueError):
+        selected_frequency = None
+    if selected_frequency is not None and selected_frequency <= 0:
+        selected_frequency = None
     try:
         page = int(request.query_params.get("page", "1"))
     except (TypeError, ValueError):
@@ -294,6 +303,8 @@ async def prep_hub_topic_page(request: Request, company_slug: str, topic_slug: s
         themes=selected_themes,
         roles=selected_roles,
         difficulty=selected_difficulty,
+        frequency=selected_frequency,
+        sort_by_weight=selected_sort_by_weight,
         offset=theme_offset,
         limit=DEFAULT_THEME_LIMIT,
         problem_limit=DEFAULT_THEME_PROBLEM_LIMIT,
