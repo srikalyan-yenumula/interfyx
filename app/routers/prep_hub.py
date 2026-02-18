@@ -1,6 +1,9 @@
 """Prep Hub API routes."""
-from fastapi import APIRouter, HTTPException, Query, status
+from typing import Optional
 
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+
+from app.models.user import User
 from app.schemas.prep_hub import (
     CompanyListResponse,
     FilterMetadataResponse,
@@ -21,6 +24,7 @@ from app.services.prep_hub_service import (
     list_company_topics,
     parse_csv_param,
 )
+from app.utils.security import get_optional_current_user
 
 router = APIRouter(prefix="/api/prep-hub", tags=["Prep Hub"])
 
@@ -65,9 +69,17 @@ async def list_prep_hub_company_topics(company_slug: str):
 
 
 @router.get("/{company_slug}/{topic_slug}/filters", response_model=FilterMetadataResponse)
-async def prep_hub_filters(company_slug: str, topic_slug: str):
+async def prep_hub_filters(
+    company_slug: str,
+    topic_slug: str,
+    current_user: Optional[User] = Depends(get_optional_current_user),
+):
     _ensure_company_topic(company_slug, topic_slug)
-    payload = get_filter_metadata(company_slug, topic_slug)
+    payload = get_filter_metadata(
+        company_slug,
+        topic_slug,
+        guest_mode=current_user is None,
+    )
     if payload is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
@@ -89,6 +101,7 @@ async def prep_hub_themes(
     offset: int = Query(0, ge=0),
     limit: int = Query(DEFAULT_THEME_LIMIT, ge=1),
     problem_limit: int = Query(DEFAULT_THEME_PROBLEM_LIMIT, ge=1),
+    current_user: Optional[User] = Depends(get_optional_current_user),
 ):
     _ensure_company_topic(company_slug, topic_slug)
     payload = get_theme_page(
@@ -103,6 +116,7 @@ async def prep_hub_themes(
         offset=offset,
         limit=limit,
         problem_limit=problem_limit,
+        guest_mode=current_user is None,
     )
     if payload is None:
         raise HTTPException(
@@ -124,6 +138,7 @@ async def prep_hub_theme_problems(
     difficulty: str | None = Query("all"),
     offset: int = Query(0, ge=0),
     limit: int = Query(DEFAULT_PROBLEM_LIMIT, ge=1),
+    current_user: Optional[User] = Depends(get_optional_current_user),
 ):
     _ensure_company_topic(company_slug, topic_slug)
     payload = get_theme_problems_page(
@@ -134,6 +149,7 @@ async def prep_hub_theme_problems(
         difficulty=difficulty,
         offset=offset,
         limit=limit,
+        guest_mode=current_user is None,
     )
     if payload is None:
         raise HTTPException(

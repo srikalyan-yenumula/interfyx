@@ -149,6 +149,19 @@
         const themePanel = document.getElementById('theme-filter-panel');
         const themeLabel = document.getElementById('theme-filter-label');
         const sortByWeightCheckbox = document.getElementById('sort-by-weight-checkbox');
+        const isAuthenticated = typeof Auth !== 'undefined'
+            && typeof Auth.isAuthenticated === 'function'
+            && Auth.isAuthenticated();
+        const skipInitialGuestPayload = isAuthenticated
+            && companySlug === 'tcs'
+            && topicSlug === 'dsa-questions';
+
+        const buildRequestHeaders = () => {
+            if (typeof Auth !== 'undefined' && typeof Auth.getHeaders === 'function') {
+                return Auth.getHeaders(false);
+            }
+            return {};
+        };
 
         const validCategories = new Set((filterMetadata.categories || []).map((item) => item.slug));
         const validThemes = new Set((filterMetadata.themes || []).map((item) => item.name));
@@ -356,15 +369,33 @@
         };
 
         const createThemeHtml = (theme) => {
-            const problemsHtml = (theme.problems || []).map(createProblemHtml).join('');
+            const problemItems = theme.problems || [];
+            const problemsHtml = problemItems.map(createProblemHtml).join('');
+            const isGuestLockedTheme = !isAuthenticated
+                && companySlug === 'tcs'
+                && topicSlug === 'dsa-questions'
+                && theme.section_slug !== 'weight'
+                && theme.theme_name !== 'Mathematical';
+            const emptyStateHtml = isGuestLockedTheme
+                ? `
+                    <li class="rounded-md border border-amber-200 dark:border-amber-800 bg-amber-50/60 dark:bg-amber-900/20 p-3 text-sm text-amber-700 dark:text-amber-300">
+                        Locked for guest mode. Login to unlock this theme.
+                    </li>
+                `
+                : `
+                    <li class="rounded-md border border-gray-200 dark:border-zinc-700 bg-gray-50 dark:bg-zinc-800 p-3 text-sm text-gray-500 dark:text-gray-400">
+                        No problems match selected filters.
+                    </li>
+                `;
+            const renderedProblemsHtml = problemsHtml || emptyStateHtml;
             const showThemeTitle = theme.section_slug !== 'weight';
             const titleHtml = showThemeTitle
                 ? `<h3 class="text-base sm:text-lg font-semibold text-gray-900 dark:text-gray-100">${escapeHtml(theme.theme_name)}</h3>`
                 : '';
             const listSpacingClass = showThemeTitle ? 'mt-4' : '';
-            const loadMore = theme.has_more_problems ? `
+            const loadMore = theme.has_more_problems && problemItems.length > 0 ? `
                 <button type="button" data-load-more-problems-btn="1" data-theme-slug="${escapeHtml(theme.theme_slug)}"
-                    data-current-offset="${(theme.problems || []).length}"
+                    data-current-offset="${problemItems.length}"
                     class="mt-3 rounded-md border border-gray-300 dark:border-zinc-600 px-3 py-1.5 text-xs font-medium text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-zinc-700 transition-colors">
                     Load More Problems
                 </button>
@@ -373,7 +404,7 @@
                 <article class="bg-white dark:bg-zinc-900 rounded-lg border border-gray-200 dark:border-zinc-800 p-4 shadow-sm"
                     data-theme-article="1" data-theme-name="${escapeHtml(theme.theme_name)}" data-theme-slug="${escapeHtml(theme.theme_slug)}" data-section-slug="${escapeHtml(theme.section_slug)}">
                     ${titleHtml}
-                    <ul class="${listSpacingClass} space-y-3" data-problem-list="1">${problemsHtml}</ul>
+                    <ul class="${listSpacingClass} space-y-3" data-problem-list="1">${renderedProblemsHtml}</ul>
                     ${loadMore}
                 </article>
             `;
@@ -439,7 +470,10 @@
             }
             if (state.themes.size > 0) params.set('themes', Array.from(state.themes).join(','));
             if (state.difficulty !== 'all') params.set('difficulty', state.difficulty);
-            const response = await fetch(`/api/prep-hub/${companySlug}/${topicSlug}/themes?${params.toString()}`, { credentials: 'same-origin' });
+            const response = await fetch(`/api/prep-hub/${companySlug}/${topicSlug}/themes?${params.toString()}`, {
+                credentials: 'same-origin',
+                headers: buildRequestHeaders(),
+            });
             if (!response.ok) throw new Error('failed');
             return response.json();
         };
@@ -486,6 +520,7 @@
         const reloadForState = async () => {
             const targetPage = state.page;
             const initialUsable = (
+                !skipInitialGuestPayload &&
                 targetPage === 1 &&
                 Number(initialThemePage.offset || 0) === 0 &&
                 sameFilters(initialThemePage.applied_filters)
@@ -497,7 +532,19 @@
                 return;
             }
             const ok = await loadPage(1, true);
-            if (!ok || targetPage <= 1) return;
+            if (!ok) {
+                const fallbackToInitial = (
+                    Number(initialThemePage.offset || 0) === 0 &&
+                    sameFilters(initialThemePage.applied_filters)
+                );
+                if (fallbackToInitial) {
+                    appendThemePage(initialThemePage, true);
+                    state.page = 1;
+                    syncUrl();
+                }
+                return;
+            }
+            if (targetPage <= 1) return;
             for (let page = 2; page <= targetPage; page += 1) {
                 const pageOk = await loadPage(page, false);
                 if (!pageOk) break;
@@ -591,6 +638,7 @@
             try {
                 const response = await fetch(`/api/prep-hub/${companySlug}/${topicSlug}/themes/${button.dataset.themeSlug}/problems?${params.toString()}`, {
                     credentials: 'same-origin',
+                    headers: buildRequestHeaders(),
                 });
                 if (!response.ok) throw new Error('failed');
                 const payload = await response.json();

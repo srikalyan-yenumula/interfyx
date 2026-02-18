@@ -28,6 +28,9 @@ DEFAULT_THEME_PROBLEM_LIMIT = 8
 MAX_THEME_PROBLEM_LIMIT = 25
 DEFAULT_PROBLEM_LIMIT = 15
 MAX_PROBLEM_LIMIT = 100
+GUEST_LOCK_COMPANY = "tcs"
+GUEST_LOCK_TOPIC = "dsa-questions"
+GUEST_UNLOCKED_THEME = "Mathematical"
 
 
 def _clamp(value: int, *, min_value: int, max_value: int, default: int) -> int:
@@ -107,13 +110,98 @@ def list_company_topics(company_slug: str) -> dict[str, Any] | None:
     }
 
 
-def get_filter_metadata(company_slug: str, topic_slug: str) -> dict[str, Any] | None:
+def _is_guest_tcs_dsa_math_only_scope(
+    *,
+    company_slug: str,
+    topic_slug: str,
+    guest_mode: bool,
+) -> bool:
+    if not guest_mode:
+        return False
+    return (
+        str(company_slug or "").strip().lower() == GUEST_LOCK_COMPANY
+        and str(topic_slug or "").strip().lower() == GUEST_LOCK_TOPIC
+    )
+
+
+def _effective_filter_metadata(
+    *,
+    dataset: dict[str, Any],
+    company_slug: str,
+    topic_slug: str,
+    guest_mode: bool,
+) -> dict[str, Any]:
+    filter_metadata = dataset.get(
+        "filter_metadata",
+        {"categories": [], "themes": [], "roles": [], "difficulties": []},
+    )
+    metadata = {
+        "categories": [dict(item) for item in filter_metadata.get("categories", [])],
+        "themes": [dict(item) for item in filter_metadata.get("themes", [])],
+        "roles": [dict(item) for item in filter_metadata.get("roles", [])],
+        "difficulties": [dict(item) for item in filter_metadata.get("difficulties", [])],
+    }
+
+    return metadata
+
+
+def _effective_grouped_themes(
+    *,
+    grouped_themes: list[dict[str, Any]],
+    company_slug: str,
+    topic_slug: str,
+    guest_mode: bool,
+) -> list[dict[str, Any]]:
+    if not _is_guest_tcs_dsa_math_only_scope(
+        company_slug=company_slug,
+        topic_slug=topic_slug,
+        guest_mode=guest_mode,
+    ):
+        return grouped_themes
+
+    locked_sections: list[dict[str, Any]] = []
+    for section in grouped_themes:
+        section_themes: list[dict[str, Any]] = []
+        for theme in section.get("themes", []):
+            cloned_theme = dict(theme)
+            theme_name = str(cloned_theme.get("theme_name") or "").strip()
+            if theme_name == GUEST_UNLOCKED_THEME:
+                cloned_theme["problems"] = [
+                    problem
+                    for problem in theme.get("problems", [])
+                    if GUEST_UNLOCKED_THEME in {str(topic) for topic in (problem.get("topics") or [])}
+                ]
+            else:
+                cloned_theme["problems"] = []
+            section_themes.append(cloned_theme)
+
+        if not section_themes:
+            continue
+        locked_sections.append(
+            {
+                "section_slug": str(section.get("section_slug") or ""),
+                "section_name": str(section.get("section_name") or SECTION_LABELS.get(str(section.get("section_slug") or ""), "Themes")),
+                "themes": section_themes,
+            }
+        )
+
+    return locked_sections
+
+
+def get_filter_metadata(
+    company_slug: str,
+    topic_slug: str,
+    *,
+    guest_mode: bool = False,
+) -> dict[str, Any] | None:
     dataset = get_prepared_topic_dataset(company_slug, topic_slug)
     if not dataset:
         return None
-    return dataset.get(
-        "filter_metadata",
-        {"categories": [], "themes": [], "roles": [], "difficulties": []},
+    return _effective_filter_metadata(
+        dataset=dataset,
+        company_slug=company_slug,
+        topic_slug=topic_slug,
+        guest_mode=guest_mode,
     )
 
 
@@ -222,6 +310,8 @@ def _build_filtered_theme_items(
     selected_roles: list[str],
     selected_difficulty: str,
     selected_frequency: float | None,
+    include_locked_themes: bool = False,
+    unlocked_theme_name: str = GUEST_UNLOCKED_THEME,
 ) -> list[dict[str, Any]]:
     selected_theme_set = set(selected_themes)
     selected_role_set = set(selected_roles)
@@ -248,7 +338,8 @@ def _build_filtered_theme_items(
                 and _problem_matches_difficulty(problem, selected_difficulty)
             ]
             if not visible_problems:
-                continue
+                if not include_locked_themes or theme_name == unlocked_theme_name:
+                    continue
 
             filtered.append(
                 {
@@ -307,16 +398,24 @@ def get_theme_page(
     offset: int | None,
     limit: int | None,
     problem_limit: int | None,
+    guest_mode: bool = False,
 ) -> dict[str, Any] | None:
     dataset = get_prepared_topic_dataset(company_slug, topic_slug)
     if not dataset:
         return None
 
-    filter_metadata = dataset.get(
-        "filter_metadata",
-        {"categories": [], "themes": [], "roles": [], "difficulties": []},
+    filter_metadata = _effective_filter_metadata(
+        dataset=dataset,
+        company_slug=company_slug,
+        topic_slug=topic_slug,
+        guest_mode=guest_mode,
     )
-    grouped_themes = dataset.get("grouped_themes", [])
+    grouped_themes = _effective_grouped_themes(
+        grouped_themes=dataset.get("grouped_themes", []),
+        company_slug=company_slug,
+        topic_slug=topic_slug,
+        guest_mode=guest_mode,
+    )
     (
         resolved_category,
         resolved_themes,
@@ -332,6 +431,11 @@ def get_theme_page(
         difficulty=difficulty,
         frequency=frequency,
         sort_by_weight=sort_by_weight,
+    )
+    guest_math_scope = _is_guest_tcs_dsa_math_only_scope(
+        company_slug=company_slug,
+        topic_slug=topic_slug,
+        guest_mode=guest_mode,
     )
 
     safe_offset = _safe_offset(offset)
@@ -398,6 +502,8 @@ def get_theme_page(
         selected_roles=resolved_roles,
         selected_difficulty=resolved_difficulty,
         selected_frequency=resolved_frequency,
+        include_locked_themes=guest_math_scope,
+        unlocked_theme_name=GUEST_UNLOCKED_THEME,
     )
 
     page_items = filtered_theme_items[safe_offset : safe_offset + safe_limit]
@@ -461,12 +567,18 @@ def get_theme_problems_page(
     difficulty: str | None,
     offset: int | None,
     limit: int | None,
+    guest_mode: bool = False,
 ) -> dict[str, Any] | None:
     dataset = get_prepared_topic_dataset(company_slug, topic_slug)
     if not dataset:
         return None
 
-    filter_metadata = dataset.get("filter_metadata", {"roles": [], "difficulties": []})
+    filter_metadata = _effective_filter_metadata(
+        dataset=dataset,
+        company_slug=company_slug,
+        topic_slug=topic_slug,
+        guest_mode=guest_mode,
+    )
     role_order = [str(item.get("name")) for item in filter_metadata.get("roles", [])]
     valid_role_set = set(role_order)
     selected_role_set = {role for role in (roles or []) if role in valid_role_set}
@@ -486,9 +598,28 @@ def get_theme_problems_page(
         return None
 
     theme = theme_entry.get("theme", {})
+    if _is_guest_tcs_dsa_math_only_scope(
+        company_slug=company_slug,
+        topic_slug=topic_slug,
+        guest_mode=guest_mode,
+    ) and str(theme.get("theme_name") or "").strip() != GUEST_UNLOCKED_THEME:
+        return None
+
+    source_problems = theme.get("problems", [])
+    if _is_guest_tcs_dsa_math_only_scope(
+        company_slug=company_slug,
+        topic_slug=topic_slug,
+        guest_mode=guest_mode,
+    ):
+        source_problems = [
+            problem
+            for problem in source_problems
+            if GUEST_UNLOCKED_THEME in {str(topic) for topic in (problem.get("topics") or [])}
+        ]
+
     filtered_problems = [
         problem
-        for problem in theme.get("problems", [])
+        for problem in source_problems
         if _problem_matches_roles(problem, selected_role_set)
         and _problem_matches_difficulty(problem, selected_difficulty)
     ]

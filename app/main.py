@@ -5,7 +5,7 @@ from time import perf_counter
 from uuid import uuid4
 from contextlib import asynccontextmanager
 
-from fastapi import FastAPI, HTTPException, Request, status
+from fastapi import Depends, FastAPI, HTTPException, Request, status
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
@@ -21,6 +21,7 @@ from app.config import get_settings
 from app.core.exceptions import StartupError
 from app.core.logging import configure_logging
 from app.core.observability import configure_observability
+from app.models.user import User
 from app.services.prep_hub_service import (
     DEFAULT_THEME_LIMIT,
     DEFAULT_THEME_PROBLEM_LIMIT,
@@ -30,6 +31,7 @@ from app.services.prep_hub_service import (
     get_theme_page,
     parse_csv_param,
 )
+from app.utils.security import get_optional_current_user
 
 # 1. Configure Logging immediately
 configure_logging()
@@ -239,7 +241,12 @@ async def prep_hub_page(request: Request):
 
 
 @app.get("/prep-hub/{company_slug}/{topic_slug}")
-async def prep_hub_topic_page(request: Request, company_slug: str, topic_slug: str):
+async def prep_hub_topic_page(
+    request: Request,
+    company_slug: str,
+    topic_slug: str,
+    current_user: User | None = Depends(get_optional_current_user),
+):
     company_name, topic_name, dataset = get_company_topic_context(company_slug, topic_slug)
     if not company_name:
         raise HTTPException(
@@ -290,7 +297,11 @@ async def prep_hub_topic_page(request: Request, company_slug: str, topic_slug: s
     theme_offset = (page - 1) * DEFAULT_THEME_LIMIT
 
     dsa_overview = get_dsa_overview(company_slug, topic_slug) or {}
-    filter_metadata = get_filter_metadata(company_slug, topic_slug) or {
+    filter_metadata = get_filter_metadata(
+        company_slug,
+        topic_slug,
+        guest_mode=current_user is None,
+    ) or {
         "categories": [],
         "themes": [],
         "roles": [],
@@ -308,6 +319,7 @@ async def prep_hub_topic_page(request: Request, company_slug: str, topic_slug: s
         offset=theme_offset,
         limit=DEFAULT_THEME_LIMIT,
         problem_limit=DEFAULT_THEME_PROBLEM_LIMIT,
+        guest_mode=current_user is None,
     )
     if initial_theme_page is None:
         raise HTTPException(
