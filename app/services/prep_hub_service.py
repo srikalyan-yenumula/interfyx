@@ -178,11 +178,9 @@ def _resolve_filter_state(
     if parsed_frequency is not None and parsed_frequency > 0:
         normalized_frequency = parsed_frequency
         normalized_category = "all"
-        selected_themes = []
 
     if normalized_sort_by_weight:
         normalized_category = "all"
-        selected_themes = []
         normalized_frequency = None
 
     return (
@@ -208,6 +206,13 @@ def _problem_matches_difficulty(problem: dict[str, Any], selected_difficulty: st
     if selected_difficulty == "all":
         return True
     return str(problem.get("difficulty_slug") or "").strip().lower() == selected_difficulty
+
+
+def _problem_matches_themes(problem: dict[str, Any], selected_themes: set[str]) -> bool:
+    if not selected_themes:
+        return True
+    problem_topics = {str(topic) for topic in (problem.get("topics") or [])}
+    return bool(problem_topics & selected_themes)
 
 
 def _build_filtered_theme_items(
@@ -261,9 +266,11 @@ def _build_filtered_theme_items(
 
 def _build_weight_sorted_question_items(
     grouped_themes: list[dict[str, Any]],
+    selected_themes: list[str],
     selected_roles: list[str],
     selected_difficulty: str,
 ) -> list[dict[str, Any]]:
+    selected_theme_set = set(selected_themes)
     selected_role_set = set(selected_roles)
     unique_questions: dict[str, dict[str, Any]] = {}
 
@@ -272,6 +279,8 @@ def _build_weight_sorted_question_items(
             for problem in theme.get("problems", []):
                 problem_name = str(problem.get("problem_name") or "").strip()
                 if not problem_name or problem_name in unique_questions:
+                    continue
+                if not _problem_matches_themes(problem, selected_theme_set):
                     continue
                 if not _problem_matches_roles(problem, selected_role_set):
                     continue
@@ -342,6 +351,7 @@ def get_theme_page(
     if resolved_sort_by_weight:
         weighted_questions = _build_weight_sorted_question_items(
             grouped_themes=grouped_themes,
+            selected_themes=resolved_themes,
             selected_roles=resolved_roles,
             selected_difficulty=resolved_difficulty,
         )
@@ -373,7 +383,7 @@ def get_theme_page(
             "problem_limit": safe_problem_limit,
             "applied_filters": {
                 "category": "all",
-                "themes": [],
+                "themes": resolved_themes,
                 "roles": resolved_roles,
                 "difficulty": resolved_difficulty,
                 "frequency": None,

@@ -98,17 +98,18 @@ def test_themes_api_with_filter_params_renders_successfully(client):
 
 def test_themes_api_frequency_filter_uses_frequency_only_for_category_and_themes(client):
     response = client.get(
-        "/api/prep-hub/tcs/dsa-questions/themes?frequency=20&category=dominant&themes=Dynamic%20Programming&limit=20&problem_limit=5"
+        "/api/prep-hub/tcs/dsa-questions/themes?frequency=10&category=dominant&themes=Dynamic%20Programming&limit=20&problem_limit=5"
     )
     assert response.status_code == 200
     payload = response.json()
-    assert payload["applied_filters"]["frequency"] == 20.0
+    assert payload["applied_filters"]["frequency"] == 10.0
     assert payload["applied_filters"]["category"] == "all"
-    assert payload["applied_filters"]["themes"] == []
+    assert payload["applied_filters"]["themes"] == ["Dynamic Programming"]
     assert sum(len(section["themes"]) for section in payload["sections"]) >= 1
     for section in payload["sections"]:
         for theme in section["themes"]:
-            assert float(theme["distribution_count"]) >= 20.0
+            assert float(theme["distribution_count"]) >= 10.0
+            assert theme["theme_name"] == "Dynamic Programming"
 
 
 def test_themes_api_sort_by_weight_returns_questions_and_ignores_category_and_themes(client):
@@ -119,7 +120,7 @@ def test_themes_api_sort_by_weight_returns_questions_and_ignores_category_and_th
     payload = response.json()
     assert payload["applied_filters"]["sort_by_weight"] is True
     assert payload["applied_filters"]["category"] == "all"
-    assert payload["applied_filters"]["themes"] == []
+    assert payload["applied_filters"]["themes"] == ["Dynamic Programming"]
     assert payload["sections"][0]["section_slug"] == "weight"
 
     weights = []
@@ -128,6 +129,7 @@ def test_themes_api_sort_by_weight_returns_questions_and_ignores_category_and_th
             problems = theme.get("problems", [])
             assert len(problems) == 1
             weights.append(float(problems[0]["total_count"]))
+            assert "Dynamic Programming" in (problems[0].get("topics") or [])
 
     assert weights
     assert weights == sorted(weights, reverse=True)
